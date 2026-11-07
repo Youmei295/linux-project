@@ -287,13 +287,13 @@
 
 | Việc | Cách chia | Deadline tương đối |
 |---|---|---|
-| Báo cáo kỹ thuật PDF | Mỗi người viết section của mình trong `docs/report/`; M1 gom + format + xuất PDF | Bản nháp cuối tuần 3, chốt cuối tuần 4 |
-| README.md | M5 khung + cập nhật; M1–M4 gửi nội dung phần mình | Cuối tuần 2 |
-| Bằng chứng | Mỗi người tự chụp theo `docs/evidence/README.md`; M2 nhắc | Liên tục, chốt trước demo |
-| Demo 12–15 phút | M5 viết kịch bản; mỗi người trình bày phần mình; M1 bấm giờ | Tập lần 1 cuối tuần 3, tổng duyệt tuần 4 |
-| Q&A | Mỗi người trả lời phần mình + ít nhất 2 câu cross-component | Luyện tập tuần 4 |
+| Báo cáo kỹ thuật PDF | Mỗi người viết section của mình trong `docs/report/`; M1 gom + format + xuất PDF | Nháp 23/11, chốt 29/11 |
+| README.md | M5 khung + cập nhật; M1–M4 gửi nội dung phần mình | Nội dung 24/11, chốt 29/11 |
+| Bằng chứng | Mỗi người tự chụp theo `docs/evidence/README.md`; M2 nhắc | Liên tục, chốt 27/11 |
+| Demo 12–15 phút | M5 viết kịch bản; mỗi người trình bày phần mình; M1 bấm giờ | Tập lần 1 27/11, tổng duyệt 29/11 |
+| Q&A | Mỗi người trả lời phần mình + ít nhất 2 câu cross-component | Luyện 29/11–02/12 |
 | Snapshot & rollback | M1 chụp snapshot `pre-demo`; M5 kiểm tra | Trước demo 24h |
-| Đóng gói | M5 chạy script; M1 kiểm tra manifest; ALL xác nhận file của mình có trong gói | Trước hạn nộp ≥ 48h |
+| Đóng gói | M5 chạy script; M1 kiểm tra manifest; ALL xác nhận file của mình có trong gói | Chốt 02/12, hạn cứng 03/12 |
 
 ### Kịch bản demo gợi ý & người phụ trách
 

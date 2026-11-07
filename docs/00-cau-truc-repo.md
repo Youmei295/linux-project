@@ -298,7 +298,7 @@ chore(m1): them .gitignore va .editorconfig
 | Standup async (chat): hôm qua / hôm nay / blocker | Hằng ngày | ALL |
 | Tích hợp `main` + chạy smoke test | Hằng ngày hoặc cách ngày | Người đang merge |
 | Sync 30 phút: chốt hợp đồng, gỡ blocker | 2 lần/tuần | M1 |
-| Demo nội bộ toàn hệ thống | Cuối tuần 2, 3, 4 | M5 điều phối |
+| Demo nội bộ toàn hệ thống | Cuối B4, B6, B7 (19/11, 24/11, 29/11) | M5 điều phối |
 | Feature freeze | Trước demo 48h | ALL |
 
 ### 7.3 Definition of Done (áp dụng mọi task)

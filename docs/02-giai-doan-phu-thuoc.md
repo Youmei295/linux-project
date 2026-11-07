@@ -1,7 +1,7 @@
 # 02 — Lịch công việc theo block
 
 > Cách đọc: đi từ **Block 0 → Block 8**. Các việc **trong cùng một block được làm song song**; block sau chỉ bắt đầu khi **gate** của block trước đạt.
-> Lịch mẫu 5 tuần, bắt đầu Thứ Hai 09/11/2026. Nếu hạn nộp khác, giữ nguyên thứ tự block và co giãn số ngày.
+> Lịch mẫu **09/11/2026 → 03/12/2026** (25 ngày, gồm cuối tuần). Hạn cứng nộp bài: **03/12/2026**; mục tiêu nộp sớm **02/12/2026**.
 
 ---
 
@@ -10,14 +10,14 @@
 | Block | Ngày (mẫu) | Mục tiêu | Ai làm | Gate / tag |
 |---|---|---|---|---|
 | **B0** | 09–10/11 (2 ngày) | Chốt hợp đồng & dựng khung repo | ALL | `contracts.md` + `architecture.md` merged; `make lint` chạy |
-| **B1** | 11–13/11 (3 ngày) | Dựng 2 VM nền + CI | M1, M5 | 2 VM SSH được; CI xanh |
-| **B2** | 14–17/11 (4 ngày) | Cài khung dịch vụ song song | M1–M5 | Nginx placeholder 2 host; app `/healthz`; DB localhost; menu chạy; tag `v0.1` |
-| **B3** | 18–20/11 (3 ngày) | Nối app ↔ DB, systemd, TLS | M1–M5 | App đọc/ghi DB; systemd active; TLS config OK |
-| **B4** | 21–23/11 (3 ngày) | E2E qua web | M1–M5 | HTTPS → Nginx → app → DB; 2 vhost; kill app tự restart; tag `v0.2` |
-| **B5** | 24–27/11 (4 ngày) | Bảo mật + backup + health-check | M1, M2, M3, M4, M5 | fail2ban ban; auditd event; backup + rsync; alert; rotate log |
-| **B6** | 28–30/11 (3 ngày) | Tích hợp toolkit + diễn tập restore | M1–M5 | Xóa dữ liệu → restore khớp; deploy lỗi rollback; shellcheck sạch; tag `v0.3` |
-| **B7** | 01–06/12 (6 ngày) | Báo cáo, tổng duyệt, đóng gói | ALL | Demo 12–15' đạt; PDF; `tar.gz`; tag `v1.0` |
-| **B8** | 07–13/12 (7 ngày) | Buffer & nộp | ALL | Đã nộp; không còn blocker |
+| **B1** | 11–12/11 (2 ngày) | Dựng 2 VM nền + CI | M1, M5 | 2 VM SSH được; CI xanh |
+| **B2** | 13–15/11 (3 ngày) | Cài khung dịch vụ song song | M1–M5 | Nginx placeholder 2 host; app `/healthz`; DB localhost; menu chạy; tag `v0.1` |
+| **B3** | 16–17/11 (2 ngày) | Nối app ↔ DB, systemd, TLS | M1–M5 | App đọc/ghi DB; systemd active; TLS config OK |
+| **B4** | 18–19/11 (2 ngày) | E2E qua web | M1–M5 | HTTPS → Nginx → app → DB; 2 vhost; kill app tự restart; tag `v0.2` |
+| **B5** | 20–22/11 (3 ngày) | Bảo mật + backup + health-check | M1, M2, M3, M4, M5 | fail2ban ban; auditd event; backup + rsync; alert; rotate log |
+| **B6** | 23–24/11 (2 ngày) | Tích hợp toolkit + diễn tập restore | M1–M5 | Xóa dữ liệu → restore khớp; deploy lỗi rollback; shellcheck sạch; tag `v0.3` |
+| **B7** | 25–29/11 (5 ngày) | Báo cáo, tổng duyệt, đóng gói | ALL | Demo 12–15' đạt; PDF; `tar.gz`; tag `v1.0` |
+| **B8** | 30/11–03/12 (4 ngày) | Buffer, kiểm tra cuối & nộp | ALL | Đã nộp muộn nhất 03/12; mục tiêu 02/12 |
 
 **Quy tắc bất di bất dịch:** gate chưa đạt thì **không** kéo sang block sau; nếu trễ > 1 ngày, cắt phần *nice-to-have* (mục 6) chứ không dời demo.
 
@@ -47,7 +47,7 @@
 
 ---
 
-### Block 1 — Dựng VM nền & CI (11–13/11)
+### Block 1 — Dựng VM nền & CI (11–12/11)
 
 **Mục tiêu:** có 2 VM dùng chung và bộ khung chất lượng để các block sau chạy song song.
 
@@ -67,7 +67,7 @@
 
 ---
 
-### Block 2 — Cài khung dịch vụ song song (14–17/11)
+### Block 2 — Cài khung dịch vụ song song (13–15/11)
 
 **Mục tiêu:** mỗi thành phần có "khung chạy được", chưa cần nối với nhau.
 
@@ -89,7 +89,7 @@
 
 ---
 
-### Block 3 — Nối app ↔ DB, systemd, TLS (18–20/11)
+### Block 3 — Nối app ↔ DB, systemd, TLS (16–17/11)
 
 **Mục tiêu:** app thật nối DB thật, chạy như dịch vụ; TLS sẵn sàng; deploy bản đầu.
 
@@ -110,7 +110,7 @@
 
 ---
 
-### Block 4 — E2E qua web (21–23/11)
+### Block 4 — E2E qua web (18–19/11)
 
 **Mục tiêu:** chứng minh luồng thật `HTTPS → Nginx → app → DB`.
 
@@ -133,7 +133,7 @@
 
 ---
 
-### Block 5 — Bảo mật + backup + health-check (24–27/11)
+### Block 5 — Bảo mật + backup + health-check (20–22/11)
 
 **Mục tiêu:** hoàn thành 3 mảng chiếm 55% điểm: bảo mật, sao lưu, tự động hóa. Các nhánh dưới đây **chạy song song**.
 
@@ -155,7 +155,7 @@
 
 ---
 
-### Block 6 — Tích hợp toolkit + diễn tập restore (28–30/11)
+### Block 6 — Tích hợp toolkit + diễn tập restore (23–24/11)
 
 **Mục tiêu:** biến các script rời thành một bộ công cụ; **chứng minh restore chạy thật**; làm sạch shellcheck.
 
@@ -179,9 +179,9 @@
 
 ---
 
-### Block 7 — Báo cáo, tổng duyệt, đóng gói (01–06/12)
+### Block 7 — Báo cáo, tổng duyệt, đóng gói (25–29/11)
 
-**Mục tiêu:** chuyển từ "chạy được" sang "nộp được". Chia 2 nhịp: **01–03/12** viết + tổng duyệt; **04–06/12** freeze + đóng gói.
+**Mục tiêu:** chuyển từ "chạy được" sang "nộp được". Chia 2 nhịp: **25–27/11** viết + tổng duyệt; **28–29/11** freeze + đóng gói.
 
 | Ai | Việc cụ thể | Đầu ra |
 |---|---|---|
@@ -202,17 +202,17 @@
 
 ---
 
-### Block 8 — Buffer & nộp (07–13/12)
+### Block 8 — Buffer, kiểm tra cuối & nộp (30/11–03/12)
 
-**Mục tiêu:** chỉ sửa lỗi, không thêm tính năng; nộp sớm.
+**Mục tiêu:** chỉ sửa lỗi, không thêm tính năng; **nộp muộn nhất 03/12**, ưu tiên nộp **02/12** để còn buffer.
 
 | Ai | Việc cụ thể | Đầu ra |
 |---|---|---|
-| M5 | Chạy lại smoke + restore + shellcheck; kiểm tra README tái tạo; đóng gói bản cuối; kiểm tra manifest/tag; nộp sớm | Gói nộp cuối |
+| M5 | Chạy lại smoke + restore + shellcheck; kiểm tra README tái tạo; đóng gói bản cuối; kiểm tra manifest/tag; nộp trước 02/12 nếu có thể | Gói nộp cuối |
 | M1 | Xác nhận checklist kỹ thuật; giữ snapshot + bản backup gói nộp ngoài repo | Xác nhận |
 | ALL | Sửa lỗi nhỏ phát hiện khi tổng duyệt; không thêm feature; lưu bản backup ngoài repo | Fix list đóng |
 
-**Gate B8:** đã nộp trước hạn ≥ 48h; repo `main` ở tag `v1.0-demo`.
+**Gate B8:** đã nộp muộn nhất **03/12/2026** (mục tiêu 02/12); repo `main` ở tag `v1.0-demo`.
 
 ---
 
