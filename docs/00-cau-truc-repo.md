@@ -15,7 +15,7 @@
 | `.gitignore` | Chưa có | Nguy cơ commit nhầm `.env`, khóa private, file backup |
 | CI | Chưa có | Chưa tự động chặn script lỗi shellcheck |
 
-**Kết luận:** repo đang ở trạng thái "khung rỗng". Việc đầu tiên là tạo scaffold + `README.md` gốc + `.gitignore` + CI shellcheck, sau đó mới chia nhánh tính năng.
+**Kết luận:** repo đang ở trạng thái "khung rỗng". Việc đầu tiên là **M5** tạo scaffold + `README.md` gốc + `.gitignore` + CI shellcheck, sau đó mới chia nhánh tính năng.
 
 ---
 
@@ -51,19 +51,21 @@ Ký hiệu owner: `[M1]`…`[M5]`, `[ALL]` = dùng chung.
 
 ```text
 linux-project/
-├── README.md                         [M1]  # bắt buộc theo đề: hướng, sơ đồ VM, phân công, cách tái tạo
+├── README.md                         [M5]  # quản lý repo: hướng, sơ đồ VM, phân công, cách tái tạo
 ├── Makefile                          [M5]  # lint / test / package / demo-check
-├── .gitignore                        [M1]
-├── .editorconfig                     [M1]
+├── .gitignore                        [M5]
+├── .editorconfig                     [M5]
 ├── .shellcheckrc                     [M5]
 ├── .github/
 │   └── workflows/
 │       └── ci.yml                    [M5]  # shellcheck + pytest + compose/config syntax
 │
 ├── docs/
-│   ├── 00-cau-truc-repo.md           [M1]  # tài liệu này
+│   ├── 00-cau-truc-repo.md           [M5]  # tài liệu này, quản lý repo
 │   ├── 01-phan-cong-thanh-vien.md    [M1]  # việc của từng thành viên
 │   ├── 02-giai-doan-phu-thuoc.md     [M1]  # giai đoạn, song song, phụ thuộc
+│   ├── 03-cau-truc-repo-hoan-thien.md[M5]  # cấu trúc repo hoàn thiện
+│   ├── 06-file-ownership.md          [M5]  # ownership file/thư mục
 │   ├── architecture.md               [M1]  # sơ đồ VM, IP, luồng request
 │   ├── contracts.md                  [M1]  # HỢP ĐỒNG giao diện giữa các thành viên
 │   ├── decisions/                    [ALL] # ADR ngắn: chọn distro, CSDL, web server...
@@ -85,7 +87,7 @@ linux-project/
 │   │   ├── 05-ket-luan.md            [M1]
 │   │   └── assets/                   [ALL] # ảnh, sơ đồ dùng trong báo cáo
 │   └── evidence/                     [ALL] # bằng chứng demo, đặt theo thành viên
-│       ├── README.md                 [M1]  # quy ước chụp/đặt tên/chú thích
+│       ├── README.md                 [M5]  # quy ước chụp/đặt tên/chú thích
 │       ├── m1-infra-security/
 │       ├── m2-web-tls/
 │       ├── m3-app/
@@ -187,7 +189,7 @@ linux-project/
 │
 └── tools/
     ├── package-submission.sh         [M5] # tạo MSSV1_...tar.gz + MANIFEST
-    └── build-report.sh               [M1] # Markdown -> PDF (pandoc/LaTeX)
+    └── build-report.sh               [M5] # Markdown -> PDF (pandoc/LaTeX)
 ```
 
 ### Vì sao không dùng `configs/` gom chung?
@@ -206,8 +208,10 @@ Kèm theo `docs/contracts.md` ghi bảng **nguồn trong repo → đích trên V
 
 | Thư mục / file | Owner chính | Người được sửa | Ghi chú |
 |---|---|---|---|
-| `README.md` | M1 | ALL (PR) | Chốt trước demo |
-| `docs/00`, `01`, `02`, `architecture.md`, `contracts.md` | M1 | ALL (PR) | Hợp đồng đổi phải báo nhóm |
+| `README.md`, `docs/README.md` | M5 | ALL (PR) | Repo maintainer; M1–M4 gửi nội dung |
+| `docs/00`, `03`, `06`, `deploy-manifest.md` | M5 | ALL (PR) | Cấu trúc repo, ownership, manifest |
+| `docs/01`, `02`, `04`, `05`, `architecture.md`, `contracts.md`, `checklist.md` | M1 | ALL (PR) | Hợp đồng đổi phải báo nhóm |
+| `Makefile`, `.github/`, `.gitignore`, `.editorconfig`, `.shellcheckrc`, `VERSION`, `CHANGELOG.md` | M5 | M1 (review) | CI, branch, tag, release |
 | `docs/report/01-ha-tang-web-bao-mat.md` | M1 + M2 | — | Mỗi người viết phần mình |
 | `docs/report/02-ung-dung-csdl.md` | M3 + M4 | — | M3 viết app/systemd, M4 viết CSDL/backup |
 | `docs/report/03-van-hanh-tu-dong-hoa.md` | M5 | — | Kèm output shellcheck |
@@ -243,7 +247,7 @@ chore/m5-ci-shellcheck
 
 - Tên nhánh: `<loại>/<mã-thành-viên>-<phạm-vi-ngắn>`.
 - Nhánh sống ngắn (≤ 3 ngày), rebase `main` trước khi mở PR.
-- Không push trực tiếp `main`; bật branch protection nếu GitHub cho phép.
+- Không push trực tiếp `main`; **M5 bật branch protection** (required review + CI) nếu GitHub cho phép.
 
 ### Commit (Conventional Commits, tiếng Việt hoặc Anh đều được, thống nhất một kiểu)
 
@@ -383,7 +387,7 @@ snapshots/
 
 ## 9. Nội dung tối thiểu của `README.md` gốc
 
-Theo đề, README phải nêu 4 thứ. Đề xuất khung:
+> **M5 chủ trì**; M1–M4 gửi nội dung phần mình. Theo đề, README phải nêu 4 thứ. Đề xuất khung:
 
 ```markdown
 # Đồ án Linux — Hệ thống Notes (hoặc tên nhóm chọn)
@@ -422,8 +426,10 @@ Theo đề, README phải nêu 4 thứ. Đề xuất khung:
 
 ## 10. Checklist bootstrap repo (làm ngay trong 48 giờ đầu)
 
+> **M5 chủ trì** toàn bộ mục này; M1 hỗ trợ phần hạ tầng/snapshot.
+
 - [ ] Tạo `.gitignore`, `.editorconfig`, `.shellcheckrc`.
-- [ ] Tạo `README.md` khung + điền thành viên/MSSV.
+- [ ] Tạo `README.md` khung + điền thành viên/MSSV (M5).
 - [ ] Tạo các thư mục rỗng bằng `.gitkeep` (hoặc tạo khi có file đầu tiên).
 - [ ] Tạo `docs/contracts.md` với bảng port/service/schema/path.
 - [ ] Tạo `docs/architecture.md` với sơ đồ 2 VM.

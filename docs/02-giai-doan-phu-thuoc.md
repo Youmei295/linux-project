@@ -31,17 +31,18 @@
 
 | Ai | Việc cụ thể | Đầu ra |
 |---|---|---|
-| M1 | Chốt hypervisor, distro, hostname, IP 2 VM; vẽ sơ đồ mạng; tạo repo skeleton, `.gitignore`, branch protection, issue board | `docs/architecture.md`, `docs/contracts.md`, scaffold repo |
+| M1 | Chốt hypervisor, distro, hostname, IP 2 VM; vẽ sơ đồ mạng; viết `architecture.md` + `contracts.md` | `docs/architecture.md`, `docs/contracts.md` |
 | M2 | Chốt Nginx hay Apache; tên 2 virtual host; vị trí cert; phác thảo cấu hình proxy | ADR web server + danh sách vhost |
 | M3 | Chốt Flask/FastAPI; endpoint, port `8000`, tên service, release path | ADR app + API contract |
 | M4 | Chốt PostgreSQL/MySQL; schema bảng `notes`, role `notes_app`, đường dẫn backup, retention | ADR CSDL + schema draft |
-| M5 | Chốt cấu trúc toolkit, format log, config; `.shellcheckrc`; CI skeleton; `Makefile` | CI xanh trên repo rỗng, khung `ops/` |
+| M5 | **Quản trị repo**: tạo scaffold, `.gitignore`, `.editorconfig`, `.shellcheckrc`, branch protection, issue board/label, README khung, CODEOWNERS; chốt cấu trúc toolkit, format log, config; CI skeleton; `Makefile` | Repo có khung chuẩn, CI xanh, issue cho từng người, khung `ops/` |
 
 **Gate B0:**
 
 - [ ] `docs/contracts.md` + `docs/architecture.md` đã merge.
 - [ ] Cả 5 người clone repo, chạy `make lint` thành công.
 - [ ] Mỗi người có issue đầu tiên và biết mình sở hữu thư mục nào.
+- [ ] Branch protection `main` + required review + CI + CODEOWNERS đã bật (M5).
 - [ ] Chốt bảng giá trị ở mục 4.
 
 ---
@@ -53,7 +54,7 @@
 | Ai | Việc cụ thể | Đầu ra |
 |---|---|---|
 | M1 | Cài 2 VM (Ubuntu 22.04 Server hoặc CentOS Stream 9); hostname `lab-svc` / `lab-bak`; IP tĩnh 2 NIC; user `admin` có sudo; SSH key; mount `/srv/data`, `/srv/backup` qua `/etc/fstab`; UFW nền; SSH hardening; snapshot `base-clean` | 2 VM SSH được, `findmnt`, `ufw status`, snapshot |
-| M5 | Hoàn thiện `.gitignore`, `.shellcheckrc`, CI shellcheck, `Makefile` (`lint`, `test`, `smoke`, `package`), issue template | CI xanh |
+| M5 | Hoàn thiện `.gitignore`, `.shellcheckrc`, CI shellcheck, `Makefile` (`lint`, `test`, `smoke`, `package`), issue/PR template, CODEOWNERS; quản lý merge/tag đầu tiên | CI xanh, tag `v0.1` sẵn sàng |
 | M2, M3, M4 | Viết draft config / app skeleton / DB init trong branch riêng; **chưa deploy** | File nháp đã commit |
 
 **Gate B1:**
@@ -161,8 +162,8 @@
 | Ai | Việc cụ thể | Đầu ra |
 |---|---|---|
 | M4 | Diễn tập restore: xóa bảng/dữ liệu → `restore.sh` → `count(*)` và nội dung khớp; viết runbook | Evidence restore + `docs/runbooks/02-sao-luu-khoi-phuc.md` |
-| M5 | Menu gọi backup/restore; deploy rollback thật (cố tình sai config → `nginx -t` fail → rollback); shellcheck toàn bộ; timer health | Menu đủ chức năng, biên bản rollback, shellcheck sạch |
-| M1 | Lynis khắc phục ≥ 3 mục, chạy lại; hoàn thiện README/architecture; kiểm tra checklist | Lynis before/after, README |
+| M5 | Menu gọi backup/restore; deploy rollback thật (cố tình sai config → `nginx -t` fail → rollback); shellcheck toàn bộ; timer health; cập nhật README, tag `v0.3` | Menu đủ chức năng, biên bản rollback, shellcheck sạch, README/tag |
+| M1 | Lynis khắc phục ≥ 3 mục, chạy lại; hoàn thiện `architecture.md`; kiểm tra checklist kỹ thuật | Lynis before/after, architecture/checklist |
 | M2 | Rà soát TLS/headers/fail2ban web; chụp evidence; viết section báo cáo | Evidence + section |
 | M3 | Test cuối; kiểm tra không lộ secret; viết section báo cáo | Test + section |
 
@@ -173,6 +174,7 @@
 - [ ] `shellcheck` sạch toàn bộ script.
 - [ ] Menu chạy được tất cả mục, nhập sai không crash.
 - [ ] Lynis có điểm trước/sau + 3 mục khắc phục.
+- [ ] README được M5 cập nhật theo nội dung M1–M4 gửi.
 - [ ] Tag `v0.3-security-backup`.
 
 ---
@@ -183,11 +185,11 @@
 
 | Ai | Việc cụ thể | Đầu ra |
 |---|---|---|
-| M1 | Gom section, thống nhất format, xuất PDF; hoàn thiện README; kiểm tra checklist toàn bộ | Báo cáo PDF, README |
+| M1 | Gom section, thống nhất format, xuất PDF; kiểm tra checklist kỹ thuật toàn bộ | Báo cáo PDF, checklist |
 | M2 | Chốt section web/TLS + ảnh; rà soát evidence | Section + evidence |
 | M3 | Chốt section app/systemd + test; rà soát env/secret | Section + evidence |
 | M4 | Chốt section CSDL/backup; chạy lại restore drill trước demo | Section + biên bản drill |
-| M5 | Freeze; viết kịch bản demo 12–15'; chạy 2 buổi tổng duyệt; `package-submission.sh`; manifest | Demo đạt, `tar.gz` đúng mẫu |
+| M5 | Freeze; cập nhật README/CODEOWNERS; viết kịch bản demo 12–15'; chạy 2 buổi tổng duyệt; `package-submission.sh`; manifest; tag `v1.0-demo` | Demo đạt, README, `tar.gz` đúng mẫu, tag |
 | ALL | Mock Q&A: mỗi người 2 câu phần mình + 1 câu cross-component | Ghi chú Q&A |
 
 **Gate B7:**
@@ -206,8 +208,8 @@
 
 | Ai | Việc cụ thể | Đầu ra |
 |---|---|---|
-| M5 | Chạy lại smoke + restore + shellcheck; đóng gói bản cuối; kiểm tra manifest; nộp sớm | Gói nộp cuối |
-| M1 | Kiểm tra README tái tạo; xác nhận checklist; giữ snapshot + bản backup gói nộp ngoài repo | Xác nhận |
+| M5 | Chạy lại smoke + restore + shellcheck; kiểm tra README tái tạo; đóng gói bản cuối; kiểm tra manifest/tag; nộp sớm | Gói nộp cuối |
+| M1 | Xác nhận checklist kỹ thuật; giữ snapshot + bản backup gói nộp ngoài repo | Xác nhận |
 | ALL | Sửa lỗi nhỏ phát hiện khi tổng duyệt; không thêm feature; lưu bản backup ngoài repo | Fix list đóng |
 
 **Gate B8:** đã nộp trước hạn ≥ 48h; repo `main` ở tag `v1.0-demo`.

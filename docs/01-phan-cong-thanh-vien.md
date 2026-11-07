@@ -19,18 +19,19 @@
 
 | Mã | Vai trò | Mảng chính | Thư mục sở hữu | Thành phần đề bài |
 |---|---|---|---|---|
-| M1 | Hạ tầng & mạng + trưởng nhóm kỹ thuật | VM, mạng, tài khoản, firewall, SSH, fail2ban SSH, auditd, Lynis, điều phối tích hợp | `infra/`, `security/ssh`, `security/firewall`, `security/auditd`, `security/lynis`, `docs/architecture.md`, `README.md` | Mục 2.1, 2.2, 3.1, 3.2 (phần hạ tầng) |
+| M1 | Hạ tầng & mạng + trưởng nhóm kỹ thuật | VM, mạng, tài khoản, firewall, SSH, fail2ban SSH, auditd, Lynis, điều phối tích hợp kỹ thuật | `infra/`, `security/ssh`, `security/firewall`, `security/auditd`, `security/lynis`, `docs/architecture.md`, `docs/contracts.md` | Mục 2.1, 2.2, 3.1, 3.2 (phần hạ tầng) |
 | M2 | Reverse proxy & bảo mật web | Nginx/Apache, ≥2 virtual host, proxy headers, TLS tự ký, redirect 80→443, fail2ban web, rate limit | `web/`, `security/fail2ban/jail.d/nginx.local` | Mục 3.2, 3.3, 6 |
 | M3 | Ứng dụng & systemd | Flask/FastAPI, endpoint đọc/ghi, tích hợp CSDL, systemd unit, EnvironmentFile, journald, restart | `app/` | Mục 4.1, 4.2 |
 | M4 | CSDL & sao lưu/khôi phục | PostgreSQL/MySQL, role quyền tối thiểu, chỉ nghe localhost, backup + retention + timer + rsync VM2, restore | `database/`, `ops/backup/`, `ops/systemd/notes-backup.*`, `docs/runbooks/02-sao-luu-khoi-phuc.md` | Mục 2.3, 4.1 (phần CSDL), 5.1 (backup/restore) |
-| M5 | Bộ công cụ tự động hóa & cảnh báo | Menu CLI, deploy + rollback, health-check, alert, xoay log, shellcheck/CI, packaging, điều phối demo | `ops/lib`, `ops/bin`, `ops/conf` (trừ backup), `ops/systemd` (trừ backup), `.github/`, `Makefile`, `tests/`, `tools/` | Mục 2.4, 5.1, 5.2 |
+| M5 | Tự động hóa, cảnh báo & quản lý repo | Menu CLI, deploy + rollback, health-check, alert, xoay log, shellcheck/CI, packaging, điều phối demo, **quản trị repo** (branch, issue, tag, release, README, CODEOWNERS) | `ops/lib`, `ops/bin`, `ops/conf` (trừ backup), `ops/systemd` (trừ backup), `.github/`, `Makefile`, `tests/`, `tools/`, `README.md`, `docs/00`, `docs/03`, `docs/06`, `docs/README.md`, `docs/deploy-manifest.md`, `VERSION`, `CHANGELOG.md`, `.gitignore`, `.editorconfig`, `.shellcheckrc` | Mục 2.4, 5.1, 5.2 + quản lý repo |
 
 **Vai phụ (kiêm nhiệm, không tăng người):**
 
 | Vai | Người | Việc |
 |---|---|---|
-| Trưởng nhóm / điều phối tích hợp | M1 | Chốt hợp đồng, chủ trì sync, giữ `main` xanh, chốt snapshot |
-| Release manager | M5 | Feature freeze, chạy demo nội bộ, đóng gói `tar.gz` |
+| Trưởng nhóm / điều phối tích hợp kỹ thuật | M1 | Chốt hợp đồng kỹ thuật, chủ trì sync, điều phối tích hợp, chốt snapshot |
+| Repo maintainer | M5 | Khởi tạo/scaffold repo, branch protection, issue/label, review/merge, CI, CODEOWNERS, tag/release, README |
+| Release manager | M5 | Feature freeze, chạy demo nội bộ, đóng gói `tar.gz`, kiểm tra manifest |
 | Thư ký bằng chứng | M2 | Nhắc mọi người lưu evidence đúng quy ước, kiểm tra ảnh trước khi nộp |
 | Điều phối báo cáo | M1 | Gom section, thống nhất format, xuất PDF |
 | Điều phối demo | M5 | Viết kịch bản 12–15 phút, phân vai, bấm giờ |
@@ -56,7 +57,7 @@
 | M1-07 | auditd | Theo dõi ghi/đọc `/etc/passwd` và `/etc/shadow` (`-w ... -p wa -k identity`); `augenrules --load`; chứng minh bằng `ausearch -k identity -i` | `security/auditd/rules.d/10-identity.rules`, output `ausearch` |
 | M1-08 | Lynis | Chạy baseline, ghi điểm; khắc phục ≥ 3 mục (gợi ý: SSH, sysctl, banner, password policy, unattended-upgrades); chạy lại, lưu trước/sau | `security/lynis/baseline.txt`, `after.txt`, bảng 3 mục |
 | M1-09 | Sơ đồ mạng & bastion (khuyến khích) | Sơ đồ 2 VM + chiều traffic; nếu dùng VM2 làm bastion thì cấu hình `ProxyJump` và demo | `docs/architecture.md`, `infra/inventory/hosts.example.ini` |
-| M1-10 | Runbook cài đặt & README | Hướng dẫn từ VM trắng → hệ thống chạy; điền bảng phân công, sơ đồ, cách tái tạo | `docs/runbooks/00-cai-dat-tu-dau.md`, `README.md` |
+| M1-10 | Runbook cài đặt | Hướng dẫn từ VM trắng → hệ thống chạy; gửi nội dung hạ tầng cho M5 cập nhật README | `docs/runbooks/00-cai-dat-tu-dau.md` |
 
 **Phối hợp / bàn giao:**
 
@@ -230,7 +231,7 @@
 
 ### 2.5 Thành viên 5 — Bộ công cụ tự động hóa & cảnh báo (M5)
 
-**Mục tiêu:** một menu CLI điều khiển toàn bộ vòng đời; deploy an toàn có rollback; health-check + cảnh báo thật; xoay log; mọi script shellcheck sạch.
+**Mục tiêu:** một menu CLI điều khiển toàn bộ vòng đời; deploy an toàn có rollback; health-check + cảnh báo thật; xoay log; mọi script shellcheck sạch; **quản trị repo gọn, có quy trình**.
 
 **Yêu cầu đề bài liên quan:** 2.4, 5.1, 5.2, checklist mục 11.
 
@@ -246,6 +247,7 @@
 | M5-08 | Timer health-check | systemd timer chạy định kỳ (5–15 phút), `Persistent=true`; `systemctl list-timers` chứng minh | `ops/systemd/notes-health.*` |
 | M5-09 | Chất lượng & CI | `.shellcheckrc`, chạy `shellcheck` toàn bộ; CI GitHub Actions; `Makefile` target `lint`, `test`, `smoke`, `package`; pytest cho app nếu phối hợp M3 | `.github/workflows/ci.yml`, `Makefile` |
 | M5-10 | Demo & đóng gói | Kịch bản demo 12–15 phút, phân vai; `package-submission.sh` tạo `MSSV1_...tar.gz` kèm MANIFEST; kiểm tra gói trên máy sạch | `docs/runbooks/03-demo.md`, `tools/package-submission.sh` |
+| M5-11 | Quản trị repo | Khởi tạo scaffold; `.gitignore`, `.editorconfig`, `.shellcheckrc`; bật branch protection cho `main`; tạo issue/label/milestone; PR template; `.github/CODEOWNERS`; quản lý merge, tag `v0.1`…`v1.0`, `VERSION`, `CHANGELOG`; viết/cập nhật `README.md`; kiểm tra repo không có secret/file rác | `.github/`, `README.md`, `VERSION`, `CHANGELOG.md`, tag/release |
 
 **Phối hợp / bàn giao:**
 
@@ -253,7 +255,8 @@
 - Cung cấp cho M1–M4: cách gọi script, format log, config mẫu; nhắc `shellcheck` trước khi merge.
 - Phối hợp M4: M5 **không** sửa logic dump/restore, chỉ gọi và xử lý lỗi.
 - Phối hợp M3: dùng `pytest` + health endpoint để deploy xác nhận.
-- Là release manager: freeze, chạy demo nội bộ, đóng gói.
+- Là **repo maintainer**: nhận nội dung từ M1–M4, cập nhật README, quản lý branch/issue/PR/tag, bật branch protection, giữ `main` xanh.
+- Là release manager: freeze, chạy demo nội bộ, đóng gói, kiểm tra manifest.
 
 **Bằng chứng demo (M5 trình bày):**
 
@@ -273,6 +276,8 @@
 - `getopts` xử lý tham số ra sao? `--help` in gì?
 - Menu xử lý nhập sai thế nào? Vì sao không dùng `eval`?
 - Xoay log khác `logrotate` của hệ thống ở đâu? Có thể dùng logrotate thay thế không?
+- Repo được quản lý thế nào: branch protection, review, CI, tag/release?
+- Làm sao đảm bảo không có secret hoặc file rác trong repo trước khi nộp?
 
 **Rủi ro & giảm thiểu:** làm muộn → dựng khung + stub ngay tuần 1; script không shellcheck → CI chặn từ đầu; alert không gửi được → test msmtp sớm, có fallback file log; deploy phá hệ thống → luôn `--dry-run` + snapshot trước demo.
 
@@ -283,7 +288,7 @@
 | Việc | Cách chia | Deadline tương đối |
 |---|---|---|
 | Báo cáo kỹ thuật PDF | Mỗi người viết section của mình trong `docs/report/`; M1 gom + format + xuất PDF | Bản nháp cuối tuần 3, chốt cuối tuần 4 |
-| README.md | M1 khung; M2–M5 điền phần của mình | Cuối tuần 2 |
+| README.md | M5 khung + cập nhật; M1–M4 gửi nội dung phần mình | Cuối tuần 2 |
 | Bằng chứng | Mỗi người tự chụp theo `docs/evidence/README.md`; M2 nhắc | Liên tục, chốt trước demo |
 | Demo 12–15 phút | M5 viết kịch bản; mỗi người trình bày phần mình; M1 bấm giờ | Tập lần 1 cuối tuần 3, tổng duyệt tuần 4 |
 | Q&A | Mỗi người trả lời phần mình + ít nhất 2 câu cross-component | Luyện tập tuần 4 |
@@ -318,7 +323,9 @@
 | Menu, deploy, health-check, alert, log rotate | C | C | C | C | **A/R** |
 | Báo cáo PDF | **A** | R | R | R | R |
 | Demo & đóng gói | C | C | C | C | **A/R** |
-| README & tài liệu kiến trúc | **A/R** | C | C | C | C |
+| Quản lý repo, CI, branch, issue, tag/release | C | I | I | I | **A/R** |
+| README, docs/00, docs/03, docs/06 | C | C | C | C | **A/R** |
+| Tài liệu kiến trúc, contracts, checklist | **A/R** | C | C | C | C |
 
 ---
 
@@ -344,9 +351,9 @@
 | M2 | Trung bình–cao | TLS + proxy + fail2ban web | M1 hỗ trợ cert/firewall; M3 cung cấp endpoint sớm |
 | M3 | Trung bình | App + systemd + tích hợp DB | M4 cung cấp schema sớm; M5 hỗ trợ test/CI |
 | M4 | Cao | Restore phải chạy thật + rsync VM2 | M5 hỗ trợ wrapper/log; M1 hỗ trợ SSH VM2 |
-| M5 | Cao | Toolkit nhiều script + demo + package | M4 cung cấp backup script; M1/M2/M3 cung cấp contract sớm |
+| M5 | Cao | Toolkit nhiều script + quản trị repo + demo + package | M4 cung cấp backup script; M1/M2/M3 cung cấp contract sớm; M1 hỗ trợ điều phối merge |
 
-**Quy tắc điều chỉnh:** nếu một mảng trễ > 2 ngày, M1 chủ trì cắt scope (ví dụ bỏ rate limit nâng cao, bỏ bastion, bỏ web fail2ban) **trước** khi trễ lan sang backup/restore và demo. Không hy sinh: restore chạy được, shellcheck sạch, E2E, fail2ban ban, auditd, TLS.
+**Quy tắc điều chỉnh:** nếu một mảng trễ > 2 ngày, M1 chủ trì cắt scope kỹ thuật (ví dụ bỏ rate limit nâng cao, bỏ bastion, bỏ web fail2ban) và M5 cập nhật lại kế hoạch/tag trên repo **trước** khi trễ lan sang backup/restore và demo. Không hy sinh: restore chạy được, shellcheck sạch, E2E, fail2ban ban, auditd, TLS.
 
 ---
 

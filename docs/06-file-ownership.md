@@ -12,7 +12,8 @@
 3. **Không push trực tiếp `main`.** Dùng nhánh `feat/mN-...`, `fix/mN-...`, `docs/mN-...`.
 4. **Đổi hợp đồng phải báo.** Sửa `docs/contracts.md`, `docs/architecture.md`, `database/` hoặc port/service/path → tag các owner bị ảnh hưởng.
 5. **Bằng chứng của ai, người đó giữ.** Không sửa file evidence của người khác.
-6. **Owner vắng > 24h** thì M1 chỉ định backup owner và ghi lại trong PR/chat.
+6. **Owner vắng > 24h** thì M5 chỉ định backup owner (tham vấn M1) và ghi lại trong PR/chat.
+7. **M5 là repo maintainer** — quản lý branch protection, issue/PR, merge, CI, CODEOWNERS, tag/release, README. **M1 là technical lead** — chốt hợp đồng kỹ thuật, kiến trúc và điều phối tích hợp.
 
 ---
 
@@ -20,10 +21,11 @@
 
 | Đường dẫn | Owner chính | Review bắt buộc | Ghi chú |
 |---|---|---|---|
-| `README.md` | M1 | M5 | M1 chốt nội dung cuối |
+| `README.md`, `docs/README.md` | M5 | M1 | Repo maintainer; M1–M4 gửi nội dung phần mình |
 | `VERSION`, `CHANGELOG.md` | M5 | M1 | M5 là release manager |
-| `Makefile`, `.github/`, `.shellcheckrc`, `.editorconfig`, `.gitignore` | M5 | M1 | CI, lint, release |
-| `docs/00-*.md` … `docs/06-*.md` | M1 | ALL | tài liệu dự án; sửa phải PR |
+| `Makefile`, `.github/`, `.shellcheckrc`, `.editorconfig`, `.gitignore` | M5 | M1 | CI, branch, lint, release |
+| `docs/00-cau-truc-repo.md`, `docs/03-cau-truc-repo-hoan-thien.md`, `docs/06-file-ownership.md` | M5 | M1 | cấu trúc repo, ownership |
+| `docs/01`, `docs/02`, `docs/04`, `docs/05` | M1 | M5 | tài liệu dự án/kế hoạch |
 | `docs/architecture.md` | M1 | M2, M4, M5 | sơ đồ VM, IP, luồng |
 | `docs/contracts.md` | M1 | ALL | hợp đồng port/service/schema/path |
 | `docs/checklist.md` | M1 | ALL | mapping yêu cầu → bằng chứng |
@@ -75,7 +77,8 @@ Một số file có nội dung của nhiều người. Quy ước:
 | `security/fail2ban/jail.d/` | M1 | M2 | tách file `sshd.local` / `nginx.local` |
 | `tests/restore-drill.sh` | M5 | M4 | M4 định nghĩa kịch bản, M5 viết script |
 | `docs/qa/cau-hoi-van-dap.md` | M1 | ALL | mỗi người thêm câu trả lời phần mình |
-| `README.md` | M1 | M5 | M5 cập nhật lệnh make/package |
+| `README.md`, `docs/README.md` | M5 | M1–M4 | thành viên gửi nội dung, M5 cập nhật/tổng hợp |
+| `docs/00`, `docs/03`, `docs/06` | M5 | M1 | repo structure/ownership; M1 review kỹ thuật |
 
 **Quy tắc:** co-owner muốn sửa phần của người khác phải mở PR nhỏ, ghi rõ “chỉ sửa phần X”, tag owner chính.
 
@@ -89,8 +92,8 @@ Một số file có nội dung của nhiều người. Quy ước:
 | Web, TLS, fail2ban web | M2 | M1 |
 | App, systemd | M3 | M5 |
 | CSDL, backup/restore | M4 | M3 |
-| Toolkit, CI, release, demo | M5 | M1 |
-| Tài liệu dự án, báo cáo tổng hợp | M1 | M5 |
+| Toolkit, CI, release, demo, repo admin | M5 | M1 |
+| Tài liệu kỹ thuật, báo cáo tổng hợp | M1 | M5 |
 
 Backup owner được phép approve PR khẩn cấp nhưng phải ghi lý do và tag owner chính.
 
@@ -103,13 +106,13 @@ Backup owner được phép approve PR khẩn cấp nhưng phải ghi lý do và
 | Loại PR | Reviewer tối thiểu |
 |---|---|
 | Chỉ sửa vùng của mình | 1 người khác bất kỳ |
-| Sửa file dùng chung (`README`, `contracts`, `architecture`) | M1 + owner bị ảnh hưởng |
+| Sửa `README.md`, `CODEOWNERS`, CI, release | M5 + M1 |
+| Sửa `contracts`, `architecture`, `checklist` | M1 + owner bị ảnh hưởng |
 | Sửa `database/` hoặc schema | M4 + M3 |
 | Sửa `ops/backup/` | M4 + M5 |
 | Sửa `web/` | M2 + M1 |
 | Sửa `app/` | M3 + M5 |
-| Sửa CI/release/package | M5 + M1 |
-| Hotfix demo | Owner + 1 người bất kỳ, báo M1 |
+| Hotfix demo | Owner + 1 người bất kỳ, báo M1 + M5 |
 
 ### 5.2. Điều kiện merge
 
@@ -154,11 +157,25 @@ Quy trình:
 > Thay `@user-m1`… bằng GitHub username thật. File này giúp GitHub tự tag reviewer.
 
 ```text
-# Mặc định
-*                       @user-m1
+# Mặc định: repo maintainer
+*                       @user-m5
 
-# Tài liệu dự án
-/docs/                  @user-m1
+# Repo management / README / cấu trúc
+/README.md              @user-m5
+/docs/README.md         @user-m5
+/docs/00-cau-truc-repo.md             @user-m5
+/docs/03-cau-truc-repo-hoan-thien.md  @user-m5
+/docs/06-file-ownership.md            @user-m5
+/docs/deploy-manifest.md              @user-m5
+
+# Tài liệu kỹ thuật / dự án
+/docs/01-*.md           @user-m1
+/docs/02-*.md           @user-m1
+/docs/04-*.md           @user-m1
+/docs/05-*.md           @user-m1
+/docs/architecture.md   @user-m1
+/docs/contracts.md      @user-m1
+/docs/checklist.md      @user-m1
 /docs/report/           @user-m1
 /docs/evidence/         @user-m1
 /docs/qa/               @user-m1
@@ -201,10 +218,10 @@ Quy trình:
 | Tình huống | Cách xử lý |
 |---|---|
 | Hai người cùng sửa một file | Dừng, tách PR; owner chính quyết định nội dung |
-| Owner chính không đồng ý | M1 họp 15', chốt theo hợp đồng; ghi ADR nếu cần |
-| Cần sửa gấp trước demo | Hotfix nhánh `fix/...`, owner + 1 reviewer, báo M1, merge trong 4h |
-| File không có owner | M1 tạm thời làm owner, cập nhật bảng này |
-| Owner rời nhóm/không liên lạc | M1 chuyển ownership, cập nhật doc + CODEOWNERS |
+| Owner chính không đồng ý | M5 tổ chức họp 15'; M1 chốt kỹ thuật theo hợp đồng; ghi ADR nếu cần |
+| Cần sửa gấp trước demo | Hotfix nhánh `fix/...`, owner + 1 reviewer, báo M1 + M5; M5 merge trong 4h |
+| File không có owner | M5 tạm thời làm owner, cập nhật bảng này + CODEOWNERS |
+| Owner rời nhóm/không liên lạc | M5 chuyển ownership, cập nhật doc + CODEOWNERS, báo M1 |
 
 ---
 
@@ -215,4 +232,4 @@ Quy trình:
 - [ ] Giữ file chạy được sau mỗi merge.
 - [ ] Cập nhật evidence/report khi thay đổi hành vi.
 - [ ] Không để secret lọt vào vùng mình.
-- [ ] Khi vắng, báo backup owner và M1.
+- [ ] Khi vắng, báo backup owner, M5 (repo maintainer) và M1 (technical lead).
