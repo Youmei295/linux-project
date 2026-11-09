@@ -1,0 +1,45 @@
+# Secrets
+.env
+app.env
+*.env
+!*.env.example
+*.key
+*.pem
+secrets/
+
+# Generated data / backups
+backups/
+dist/
+*.tar.gz
+*.dump
+*.sql.gz
+*.log
+*.sha256
+!docs/evidence/**/*.txt
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Node / editor / OS
+node_modules/
+.vscode/
+.idea/
+.DS_Store
+*.swp
+
+# VirtualBox / VM images
+*.ova
+*.ovf
+*.vmdk
+*.vdi
+snapshots/
+
+# Temporary files
+*.bak
+*.tmp
+*.orig

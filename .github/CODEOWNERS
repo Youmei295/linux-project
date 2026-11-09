@@ -1,0 +1,55 @@
+# Thay @user-m1 … @user-m5 bằng GitHub username thật.
+# M5 là repo maintainer mặc định.
+
+*                       @user-m5
+
+# Repo management / README / cấu trúc
+/README.md              @user-m5
+/docs/README.md         @user-m5
+/docs/00-*.md           @user-m5
+/docs/03-*.md           @user-m5
+/docs/06-*.md           @user-m5
+/docs/repo-management.md @user-m5
+/docs/deploy-manifest.md @user-m5
+/Makefile               @user-m5
+/.github/               @user-m5
+/VERSION                @user-m5
+/CHANGELOG.md           @user-m5
+
+# Tài liệu kỹ thuật / dự án
+/docs/01-*.md           @user-m1
+/docs/02-*.md           @user-m1
+/docs/04-*.md           @user-m1
+/docs/05-*.md           @user-m1
+/docs/architecture.md   @user-m1
+/docs/contracts.md      @user-m1
+/docs/checklist.md      @user-m1
+/docs/report/           @user-m1
+/docs/evidence/         @user-m1
+/docs/qa/               @user-m1
+
+# Hạ tầng & bảo mật
+/infra/                 @user-m1
+/security/ssh/          @user-m1
+/security/firewall/     @user-m1
+/security/auditd/       @user-m1
+/security/lynis/        @user-m1
+/security/fail2ban/jail.d/sshd.local   @user-m1
+/security/fail2ban/jail.d/nginx.local  @user-m2
+
+# Web
+/web/                   @user-m2
+
+# App
+/app/                   @user-m3
+
+# Toolkit, CI, release
+/ops/                   @user-m5
+/tests/                 @user-m5 @user-m4
+/tools/                 @user-m5
+
+# CSDL & backup (specific paths sau /ops/)
+/database/              @user-m4
+/ops/backup/            @user-m4
+/ops/systemd/notes-backup.* @user-m4
+/ops/conf/backup.conf   @user-m4
