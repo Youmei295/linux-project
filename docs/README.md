@@ -11,6 +11,7 @@
 | `04-m1-checklist-ngay-dau.md` | Việc M1 có thể làm ngay |
 | `05-chia-se-vm-virtualbox.md` | Export/import OVA, bàn giao VM |
 | `06-file-ownership.md` | Owner từng file/thư mục |
+| `07-m5-block1-report.md` | Báo cáo công việc M5 Block 1 và tác động tới đồ án |
 
 ## Tài liệu kỹ thuật
 
