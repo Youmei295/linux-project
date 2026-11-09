@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install shellcheck
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y shellcheck
+
+      - name: ShellCheck
+        run: |
+          mapfile -d '' files < <(find . -type f -name '*.sh' -not -path './.git/*' -size +0c -print0)
+          if (( ${#files[@]} > 0 )); then
+            shellcheck "${files[@]}"
+          else
+            echo "Chưa có script không rỗng; bỏ qua shellcheck"
+          fi
+
+      - name: Bash syntax
+        run: |
+          mapfile -d '' files < <(find . -type f -name '*.sh' -not -path './.git/*' -size +0c -print0)
+          if (( ${#files[@]} > 0 )); then
+            for file in "${files[@]}"; do
+              bash -n "$file"
+            done
+          fi
+
+      - name: Markdownlint
+        uses: DavidAnson/markdownlint-cli2-action@v16
+        with:
+          globs: "**/*.md"
+
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r app/requirements.txt pytest
+
+      - name: Pytest
+        working-directory: app
+        run: |
+          if find tests -type f -name 'test_*.py' -size +0c -print -quit | grep -q .; then
+            pytest -q
+          else
+            echo "Chưa có test thực (M3); bỏ qua pytest"
+          fi
