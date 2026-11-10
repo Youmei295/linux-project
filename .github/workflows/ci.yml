@@ -46,18 +46,62 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5
+      - name: Detect test suites
+        id: suites
+        run: |
+          if find app -type f \( -name '*.test.js' -o -name '*.spec.js' -o -name 'test_*.js' \) -size +0c -print -quit | grep -q .; then
+            echo "node=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "node=false" >> "$GITHUB_OUTPUT"
+          fi
+
+          if find app -type f -name 'test_*.py' -size +0c -print -quit | grep -q .; then
+            echo "python=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "python=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Setup Node
+        if: steps.suites.outputs.node == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Node dependencies
+        if: steps.suites.outputs.node == 'true'
+        working-directory: app
+        run: |
+          if [[ -f package-lock.json ]]; then
+            npm ci
+          else
+            npm install
+          fi
+
+      - name: Node tests
+        if: steps.suites.outputs.node == 'true'
+        working-directory: app
+        run: npm test
+
+      - name: Setup Python
+        if: steps.suites.outputs.python == 'true'
+        uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
-      - name: Install dependencies
-        run: pip install -r app/requirements.txt pytest
-
-      - name: Pytest
-        working-directory: app
+      - name: Install Python dependencies
+        if: steps.suites.outputs.python == 'true'
         run: |
-          if find tests -type f -name 'test_*.py' -size +0c -print -quit | grep -q .; then
-            pytest -q
+          if [[ -f app/requirements.txt ]]; then
+            pip install -r app/requirements.txt pytest
           else
-            echo "Chưa có test thực (M3); bỏ qua pytest"
+            pip install pytest
           fi
+
+      - name: Python tests
+        if: steps.suites.outputs.python == 'true'
+        working-directory: app
+        run: pytest -q
+
+      - name: No tests
+        if: ${{ steps.suites.outputs.node != 'true' && steps.suites.outputs.python != 'true' }}
+        run: echo "Chưa có test Node/Python; bỏ qua, không chặn CI"
