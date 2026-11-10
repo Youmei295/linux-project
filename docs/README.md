@@ -12,6 +12,7 @@
 | `05-chia-se-vm-virtualbox.md` | Export/import OVA, bàn giao VM |
 | `06-file-ownership.md` | Owner từng file/thư mục |
 | `07-m5-block1-report.md` | Báo cáo công việc M5 Block 1 và tác động tới đồ án |
+| `08-review-m3-block1.md` | Đánh giá Block 1 của M3 và điều kiện merge |
 
 ## Tài liệu kỹ thuật
 
