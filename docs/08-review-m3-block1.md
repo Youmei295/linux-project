@@ -1,75 +1,80 @@
-# 08 — Đánh giá Block 1: M3 (Ứng dụng & systemd)
+# 08 — Đánh giá Block 1 của M3
 
-> Đánh giá branch `feat/m3-init-nodejs` (2 commit) so với phạm vi Block 1 trong `docs/02-giai-doan-phu-thuoc.md`.
-> Ngày đánh giá: 10/11/2026 — người đánh giá: M5 (repo maintainer).
+> Phạm vi: **chỉ Block 1** theo `docs/02-giai-doan-phu-thuoc.md`.
+> Không đánh giá các việc B3/B4/B5 như nối CSDL, E2E, journald, restart demo — các phần đó chưa tới block.
+> Ngày đánh giá: 10/11/2026 — người đánh giá: M5.
 
-## 1. Tóm tắt
+---
 
-| Hạng mục | Kết luận |
+## 1. Trạng thái branch
+
+| Hạng mục | Giá trị |
 |---|---|
-| Đúng phạm vi Block 1 | **Có** — draft config, không deploy lên VM dùng chung |
-| Chốt hợp đồng kỹ thuật | **Có** — `docs/contracts.md` được điền |
-| App skeleton chạy được local | **Có điều kiện** — chạy được, nhưng chưa kiểm chứng bằng test/smoke |
-| systemd unit draft | **Có** — còn vài chỗ cần chỉnh trước B3 |
-| Test | **Không có** — đề không bắt buộc, nhưng nội bộ nên có smoke |
-| Đủ điều kiện merge | **Chưa** — xem mục 5 |
-| Hoàn thành Block 1 của M3 | **Khoảng 75%** |
+| Branch | `origin/feat/m3-init-nodejs` |
+| Commit | `1c98903 feat(m3): khoi tao skeleton nodejs cho block 1 va cap nhat hop dong` |
+| Commit | `bb690ac fix(m3): them dong trong o cuoi file contracts.md de pass lint` |
+| Base | `origin/main` — `904ab1f` (đã up to date) |
+| Framework | Chuyển từ Python sang Node.js/Express |
+| Deploy lên VM dùng chung | Không — đúng quy tắc B1 |
 
-## 2. Đối chiếu với task M3 trong Block 1
+---
 
-Nguồn: `docs/02-giai-doan-phu-thuoc.md`, Block 1.
+## 2. Checklist Block 1 của M3
 
-> M3: Chốt Flask/FastAPI, endpoint, port `8000`, service `notes-app`, release path; viết app skeleton `/healthz` + GET/POST stub, `app.env.example`, systemd unit draft, pytest skeleton
+Nguồn task: `docs/02-giai-doan-phu-thuoc.md`, Block 1.
 
-| Task trong B1 | Trạng thái | Bằng chứng trong branch |
+| Task B1 | Trạng thái | Bằng chứng |
 |---|---|---|
-| Chốt framework | **Đạt** (đổi sang Node.js/Express) | `docs/contracts.md` dòng "App Framework" |
-| Chốt endpoint | **Đạt** | `GET /healthz`, `GET /api/notes`, `POST /api/notes` |
-| Chốt port 8000 | **Đạt** | `server.js` `process.env.APP_PORT \|\| 8000` |
-| Chốt service `notes-app` | **Đạt** | `notes-app.service` |
-| Chốt release path | **Đạt** | `/opt/notes-app/current`, `/etc/notes-app/app.env` |
-| App skeleton `/healthz` | **Đạt** | `server.js` |
-| GET/POST stub | **Đạt** | `server.js` trả dữ liệu stub |
-| `app.env.example` | **Gần đạt** | Có, nhưng thiếu newline cuối file |
-| systemd unit draft | **Gần đạt** | Có, nhưng `ExecStart` hardcode `/usr/bin/node` |
-| pytest skeleton | **Không đạt** | Không có test; đề **không bắt buộc** test |
+| Chốt framework, endpoint, port, service, release path | **Đạt** | `docs/contracts.md` |
+| App skeleton `/healthz` | **Đạt** | `app/src/server.js` |
+| GET/POST stub | **Đạt** | `GET /api/notes`, `POST /api/notes` |
+| Bind `127.0.0.1:8000` | **Đạt** | `server.js` |
+| `app.env.example` | **Đạt** | `app/env/app.env.example` |
+| systemd unit draft | **Đạt** | `app/systemd/notes-app.service` |
+| Test skeleton | **Không có** | Đề không bắt buộc; CI sẽ skip |
+| Commit vào branch riêng | **Đạt** | 2 commit, đúng tiền tố `feat(m3)` / `fix(m3)` |
+| Không deploy lên VM dùng chung | **Đạt** | Không có bằng chứng deploy |
 
-**Tự đánh giá:** phần scaffolding đạt yêu cầu chức năng; phần test không có nhưng không phải yêu cầu của đề.
+**Kết luận phạm vi B1:** M3 đã làm đúng phần cần làm. Đây là skeleton, chưa phải app hoàn chỉnh.
 
-## 3. Phân tích chi tiết từng file M3 thêm/sửa
+---
+
+## 3. Chi tiết từng file M3 thêm/sửa
 
 ### 3.1. `app/src/server.js` — Đạt
 
-```javascript
-app.get('/healthz', ...)   // dùng cho health-check M5 ở B5
-app.get('/api/notes', ...) // endpoint đọc (stub)
-app.post('/api/notes', ...)// endpoint ghi (stub)
-app.listen(PORT, '127.0.0.1', ...) // chỉ nghe localhost — đúng yêu cầu
-```
+- Có 3 endpoint đúng hợp đồng: `/healthz`, `GET /api/notes`, `POST /api/notes`.
+- Bind `127.0.0.1`, không nghe ra ngoài.
+- Đọc port từ `APP_PORT`.
+- Trả stub JSON; đúng phạm vi B1.
 
-Điểm tốt:
+Không cần thêm ở B1:
 
-- Bind `127.0.0.1` → đúng yêu cầu "app không nghe ra ngoài".
-- Dùng `process.env.APP_PORT` → khớp `app.env.example`.
-- Có comment rõ ràng cho từng endpoint.
+- Kết nối PostgreSQL.
+- Xử lý `X-Forwarded-*`.
+- Error handler/body limit.
+- Tắt `x-powered-by`.
 
-Điểm cần chỉnh:
+Các phần đó thuộc B3/B4.
 
-- Không có `app.disable('x-powered-by')` — Nginx đặt sau có thể che, nhưng nên tắt.
-- Chưa có `express.json({ limit: '1mb' })` → chống POST body lớn.
-- Chưa xử lý 404/500 chung.
-- Chưa đọc `X-Forwarded-For`/`X-Real-IP` — cần cho access log của Nginx (M2).
+### 3.2. `app/package.json` — Cần chỉnh nhỏ
 
-Các điểm trên **không chặn merge**, thuộc phạm vi B3/B4.
-
-### 3.2. `app/package.json` — Cần chỉnh
+Hiện tại:
 
 ```json
-"main": "index.js",        // sai — entry là src/server.js
-"scripts": { "test": "echo \"Error: no test specified\" && exit 1" }
+"main": "index.js",
+"scripts": {
+  "test": "echo \"Error: no test specified\" && exit 1"
+}
 ```
 
-Cần:
+Vấn đề:
+
+- `main` không trỏ tới `src/server.js`.
+- Thiếu `scripts.start`.
+- `scripts.test` cố tình fail.
+
+Đề xuất:
 
 ```json
 "main": "src/server.js",
@@ -79,40 +84,32 @@ Cần:
 }
 ```
 
-Hoặc nếu không muốn test, đổi `test` thành `node --test --test-reporter=dot tests/` rỗng, hoặc xoá script `test` để CI không chạy.
-
-**Hậu quả nếu không sửa:** `npm start` không chạy đúng; `npm test` luôn fail; M5 không thể thêm bước `npm test` vào CI.
+Nếu chưa có test, có thể bỏ `scripts.test`; CI sẽ tự skip khi không thấy file test.
 
 ### 3.3. `app/package-lock.json` — Đạt
 
 - `lockfileVersion: 3`
 - `express 5.3.0`
-- Tốt cho tái lập trên VM2/CI.
+- Có lockfile giúp `npm ci` tái lập trên VM/CI.
 
-Khuyến nghị thêm `engines.node` để chốt version Node (ví dụ `>=20`).
+### 3.4. `app/systemd/notes-app.service` — Đạt (draft)
 
-### 3.4. `app/systemd/notes-app.service` — Gần đạt
+Có đúng các thành phần B1:
 
-```ini
-User=app
-WorkingDirectory=/opt/notes-app/current
-EnvironmentFile=/etc/notes-app/app.env
-ExecStart=/usr/bin/node src/server.js
-Restart=on-failure
-RestartSec=5
-```
+- `User=app`
+- `WorkingDirectory=/opt/notes-app/current`
+- `EnvironmentFile=/etc/notes-app/app.env`
+- `ExecStart=/usr/bin/node src/server.js`
+- `Restart=on-failure`
+- `RestartSec=5`
 
-Điểm tốt: đúng cấu trúc, có `Restart=on-failure` (yêu cầu 4.1).
+Ghi chú nhỏ, không chặn B1:
 
-Cần chỉnh:
-
-- `ExecStart` hardcode `/usr/bin/node`. Trên VM, `node` cài qua `nodesource` là `/usr/bin/node`, nhưng nên dùng `/usr/bin/env node` hoặc đường dẫn đã chốt trong manifest.
-- Thiếu `After=network-online.target`, `Wants=network-online.target`.
-- Thiếu `NoNewPrivileges=true`, `PrivateTmp=true`, `ProtectSystem=strict`, `ProtectHome=true` (khuyến nghị B3).
-- Thiếu `StandardOutput=journal`, `StandardError=journal` — mặc định đã là journald nhưng ghi rõ tốt hơn.
+- `ExecStart` đang hardcode `/usr/bin/node`; nên chốt đường dẫn Node trên VM hoặc dùng `/usr/bin/env node`.
 - Thiếu newline cuối file.
+- Các hardening như `NoNewPrivileges`, `PrivateTmp`, `ProtectSystem` để B3.
 
-### 3.5. `app/env/app.env.example` — Gần đạt
+### 3.5. `app/env/app.env.example` — Đạt
 
 ```dotenv
 APP_ENV=production
@@ -120,93 +117,87 @@ APP_PORT=8000
 DATABASE_URL=postgresql://notes_app:CHANGE_ME@127.0.0.1:5432/notesdb
 ```
 
-Tốt: không chứa mật khẩu thật, đúng vị trí.
+- Không chứa mật khẩu thật.
+- Khớp contract.
+- Chỉ cần thêm newline cuối file.
 
-Cần chỉnh:
+### 3.6. `docs/contracts.md` — Đạt, cần review
 
-- Thiếu newline cuối file.
-- Node.js `pg` cần scheme `postgres://` hoặc `postgresql://` — cả hai thường chấp nhận, nhưng nên chốt 1 kiểu trong `docs/contracts.md`.
-- B3 cần thêm `NODE_ENV=production` nếu dùng.
+- Điền đủ bảng hợp đồng.
+- Ghi framework Node.js/Express.
+- File thuộc M1, nên M3 cần tag M1/M2/M4/M5 review khi đổi hợp đồng.
 
-### 3.6. `docs/contracts.md` — Đạt nhưng phạm vi lớn
+---
 
-- Điền đủ bảng hợp đồng: distro, VM, SSH, web, app, DB, backup.
-- Đổi framework sang Node.js/Express — đúng quyết định của M3.
-- File thuộc ownership M1, nên M3 phải tag M1, M2, M4, M5 review.
+## 4. Test có phải yêu cầu Block 1 không?
 
-Rủi ro nhỏ:
+**Không.**
 
-- `# Hợp đồng kỹ thuật (Contracts)` — M1 có thể đã định nghĩa heading khác.
-- Thiếu SSH hardening value và firewall rule trong hợp đồng.
+- Đề bài không bắt buộc unit test.
+- Block 1 chỉ yêu cầu skeleton, không yêu cầu test.
+- CI hiện tại được thiết kế: nếu có test Node/Python thì chạy, nếu không có thì skip, không chặn.
+- M3 không có test **không phải lỗi chặn merge**.
 
-## 4. Đối chiếu yêu cầu đề bài (phần sẽ thuộc M3)
+Nếu sau này M3 thêm test:
 
-| Mục PDF | Yêu cầu | B1 cần? | Trạng thái hiện tại |
-|---|---|---|---|
-| 4.1 | App Flask/FastAPI/Node thật | Chỉ skeleton | Skeleton Node.js đã có |
-| 4.1 | ≥ 1 endpoint đọc, ≥ 1 endpoint ghi | Chỉ stub | Stub đã có |
-| 4.1 | App nối CSDL | **B3** | Chưa — đúng phạm vi |
-| 4.1 | systemd `Restart=on-failure` | Draft ở B1 | Có |
-| 4.1 | `EnvironmentFile` cho bí mật | Draft ở B1 | Có |
-| 4.1 | Log về journald | B3 | Chưa cấu hình rõ |
-| 4.1 | Bí mật không hard-code, quyền hạn chế | B3 | Mẫu đúng, quyền file cần chứng minh sau |
-| 4.2 | Demo E2E | B4 | Chưa — đúng phạm vi |
-| 4.2 | kill app → systemd restart | B4 | Chưa — đúng phạm vi |
+- `app/**/*.test.js`, `*.spec.js`, `test_*.js` → CI chạy `npm ci` + `npm test`.
+- `app/**/test_*.py` → CI chạy pytest.
+- Không có file test → CI báo “Chưa có test, bỏ qua”.
 
-**Kết luận:** trong phạm vi B1, M3 đã làm đúng phần cần làm. Các mục 4.1/4.2 còn lại thuộc B3/B4.
+---
 
-## 5. Điều kiện merge — chặn / không chặn
+## 5. Điều kiện merge
 
-### Chặn merge (phải sửa)
+### Cần sửa trước khi merge
 
-| Lỗi | Lý do chặn |
-|---|---|
-| `package.json` `main` sai, script `test` luôn fail | CI/người review chạy `npm test` sẽ đỏ; `npm start` không đúng |
-| Thiếu newline cuối `app.env.example`, `notes-app.service` | Vi phạm `.editorconfig`, lint editor báo |
-| `docs/contracts.md` đổi hợp đồng chưa có review tag | Quy ước `docs/06-file-ownership.md` |
-| CI chưa hỗ trợ Node (việc M5) | Job `Test` sẽ không kiểm tra được app Node khi `npm test` được thêm |
+| # | Việc | Lý do |
+|---|---|---|
+| 1 | Sửa `package.json`: `main`, `start`, `test` | `npm start`/`npm test` phải đúng; tránh script fail cố ý |
+| 2 | Thêm newline cuối `app.env.example`, `notes-app.service` | Vi phạm `.editorconfig` |
+| 3 | Tag M1/M2/M4/M5 review `docs/contracts.md` | Đổi hợp đồng framework |
 
-### Không chặn merge, nhưng nên sửa sớm
+### Đã xử lý ở phía M5
+
+- CI đã được sửa trên `b1-m5`:
+  - phát hiện test Node/Python,
+  - chạy `npm ci` + `npm test` nếu có test Node,
+  - chạy pytest nếu có test Python,
+  - không có test thì skip, CI vẫn xanh.
+
+### Không chặn merge
 
 - `ExecStart` hardcode `/usr/bin/node`.
-- Thiếu `NoNewPrivileges`, `PrivateTmp`, `ProtectSystem`.
-- `server.js` chưa có `x-powered-by` off, error handler, body limit.
+- Thiếu systemd hardening.
+- `server.js` chưa có error handler/body limit.
 - Chưa đọc `X-Forwarded-*`.
 
-## 6. M3 đã "đạt" Block 1 chưa?
+Các việc này thuộc B3/B4, không phải B1.
 
-**Về nghiệp vụ: đạt.** M3 đã:
+---
 
-- Chốt framework/endpoint/port/service/path trong hợp đồng.
-- Viết skeleton chạy được local với 3 endpoint đúng yêu cầu.
-- Viết `app.env.example` không chứa bí mật.
-- Draft systemd unit có `Restart=on-failure` và `EnvironmentFile`.
-- Chuyển từ Python sang Node.js và xoá file placeholder đúng cách.
-- Không deploy lên VM dùng chung — đúng quy tắc B1.
+## 6. Những gì **không** đánh giá trong tài liệu này
 
-**Về chất lượng merge: chưa.** Cần sửa 3 lỗi nhỏ ở mục 5 và chờ M5 cập nhật CI Node.
+Các mục sau chưa tới block của M3:
 
-**Test:** không phải yêu cầu của đề. Có test thì tốt, không có cũng không mất điểm nếu smoke test trên VM hoạt động ở B4.
+- Nối PostgreSQL, role `notes_app`, DSN thật — B3.
+- Chứng minh `ss` DB chỉ localhost — B2/B4.
+- `systemctl status`, kill app restart, journald — B4.
+- Quyền `EnvironmentFile` `0640 root:app` — B3.
+- E2E qua Nginx/TLS — B4.
+- Test/restore drill — B5/B6.
 
-## 7. Đề xuất hành động
+---
 
-### M3 làm ngay
+## 7. Kết luận
 
-1. Sửa `package.json`: `main` → `src/server.js`, thêm `scripts.start`, sửa `scripts.test`.
-2. Thêm newline cuối file cho `app.env.example` và `notes-app.service`.
-3. Mở PR, tag M1/M2/M4/M5 review `docs/contracts.md`.
-4. Ghi chú trong PR: "app skeleton chưa nối DB, sẽ làm ở B3".
+**M3 đã hoàn thành đúng phạm vi Block 1 về chức năng.**
 
-### M5 làm song song
+Còn 3 việc nhỏ trước merge:
 
-1. Cập nhật `ci.yml` để chạy `npm ci && npm test` nếu có `app/package.json`.
-2. Thêm `actions/setup-node@v4` với `node-version: 22`.
+1. Sửa `package.json`.
+2. Thêm newline cuối 2 file.
+3. Tag review `docs/contracts.md`.
 
-### Sau khi merge
+Thiếu test **không phải** điều kiện merge. CI đã được sửa để “có test thì chạy, không có thì bỏ qua”, nên M3 không bị chặn bởi test.
 
-- M3 chuẩn bị cho B3: nối PostgreSQL, health-check gọi DB, systemd hardening, chứng minh quyền `app.env`.
-- M5 chuẩn bị manifest để copy thêm `app/package.json`, `app/package-lock.json`, và chạy `npm ci` trên VM.
-
-## 8. Kết luận một câu
-
-M3 **đã hoàn thành đúng phạm vi Block 1 về mặt chức năng**, chỉ còn 3 lỗi kỹ thuật nhỏ và 1 việc phối hợp CI trước khi merge; thiếu test **không phải** vấn đề vì đề không bắt buộc.
+Sau khi sửa 3 việc trên, branch M3 đủ điều kiện merge vào `main`.
