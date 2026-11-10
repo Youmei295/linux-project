@@ -28,11 +28,15 @@ markdownlint: ## Kiểm tra Markdown
 		echo "markdownlint chưa cài; bỏ qua"; \
 	fi
 
-test: ## Chạy pytest cho app
-	@if find $(APP_DIR)/tests -type f -name 'test_*.py' -size +0c -print -quit | grep -q .; then \
+test: ## Chạy test nếu có (Node/Python); không có thì bỏ qua
+	@if find $(APP_DIR) -type f \( -name '*.test.js' -o -name '*.spec.js' -o -name 'test_*.js' \) -size +0c -print -quit | grep -q .; then \
+		cd $(APP_DIR) && \
+		if [[ -f package-lock.json ]]; then npm ci; else npm install; fi && \
+		npm test; \
+	elif find $(APP_DIR) -type f -name 'test_*.py' -size +0c -print -quit | grep -q .; then \
 		cd $(APP_DIR) && python3 -m pytest -q; \
 	else \
-		echo "Chưa có test thực (M3); bỏ qua pytest"; \
+		echo "Chưa có test Node/Python; bỏ qua"; \
 	fi
 
 smoke: ## Kiểm tra E2E trên VM lab (B4)
