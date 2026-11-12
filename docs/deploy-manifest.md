@@ -7,7 +7,7 @@
 | Nguồn trong repo | Đích trên VM | Quyền |
 |---|---|---|
 | `infra/bootstrap/*.sh` | chạy trực tiếp | `0755` |
-| `infra/vm/netplan/01-lab.yaml` | `/etc/netplan/01-lab.yaml` | `0600 root:root` |
+| `infra/vm/netplan/01-lab.yaml` | Mẫu; `infra/bootstrap/00-base.sh` sinh `/etc/netplan/99-notes-lab.yaml` theo hostname | `0600 root:root` |
 | `security/ssh/sshd_config.d/99-hardening.conf` | `/etc/ssh/sshd_config.d/99-hardening.conf` | `0644 root:root` |
 | `security/firewall/ufw/apply.sh` | chạy trực tiếp | `0755` |
 | `security/fail2ban/jail.d/*.local` | `/etc/fail2ban/jail.d/` | `0644 root:root` |

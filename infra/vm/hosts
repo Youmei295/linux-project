@@ -1,0 +1,4 @@
+# Add these lab mappings to /etc/hosts; preserve existing localhost/IPv6 entries.
+# 00-base.sh maintains them automatically on each guest.
+192.168.56.10 lab-svc app.lab status.lab
+192.168.56.11 lab-bak
