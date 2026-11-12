@@ -1,0 +1,19 @@
+# Reference for lab-svc (Ubuntu 22.04, VirtualBox Intel PRO/1000 adapters).
+# Prefer infra/bootstrap/00-base.sh --hostname lab-svc|lab-bak, which installs
+# /etc/netplan/99-notes-lab.yaml after validating the merged configuration.
+# For lab-bak, the host-only address is 192.168.56.11/24.
+network:
+  version: 2
+  renderer: networkd
+  ethernets:
+    enp0s3:
+      dhcp4: true
+      dhcp6: false
+      dhcp4-overrides:
+        route-metric: 100
+    enp0s8:
+      dhcp4: false
+      dhcp6: false
+      accept-ra: false
+      addresses: [192.168.56.10/24]
+      optional: true
