@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Trạng thái Hệ thống — status.lab</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    body {
+      max-width: 720px;
+      margin: 2.5rem auto;
+      padding: 0 1.25rem;
+      line-height: 1.6;
+    }
+    header {
+      border-bottom: 2px solid #2b6cb0;
+      padding-bottom: 0.75rem;
+      margin-bottom: 1.5rem;
+    }
+    .badge {
+      display: inline-block;
+      padding: 0.2rem 0.6rem;
+      border-radius: 4px;
+      background-color: #2f855a;
+      color: #ffffff;
+      font-weight: 600;
+      font-size: 0.875rem;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 1rem;
+    }
+    th, td {
+      border: 1px solid #cbd5e0;
+      padding: 0.6rem 0.75rem;
+      text-align: left;
+    }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Hệ thống Đồ án Thực hành Linux — <code>status.lab</code></h1>
+    <p>Trạng thái tầng Web / Reverse Proxy: <span class="badge">ONLINE (HTTPS / TLS)</span></p>
+  </header>
+
+  <section>
+    <h2>Thông tin nút dịch vụ</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Hạng mục</th>
+          <th>Giá trị cấu hình</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Máy chủ dịch vụ (VM1)</td>
+          <td><code>lab-svc</code> (<code>192.168.56.10</code>)</td>
+        </tr>
+        <tr>
+          <td>Web Server</td>
+          <td>Nginx Reverse Proxy (TLS 1.2 / 1.3)</td>
+        </tr>
+        <tr>
+          <td>Virtual Host 1 (Ứng dụng)</td>
+          <td><code>https://app.lab</code> &rarr; <code>http://127.0.0.1:8000</code></td>
+        </tr>
+        <tr>
+          <td>Virtual Host 2 (Trạng thái)</td>
+          <td><code>https://status.lab</code> &rarr; <code>/var/www/status</code></td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+</body>
+</html>

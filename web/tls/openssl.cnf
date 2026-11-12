@@ -1,0 +1,39 @@
+# Cấu hình OpenSSL sinh chứng chỉ X.509 v3 tự ký cho môi trường Lab (M2)
+# Bao gồm Subject Alternative Name (SAN) cho app.lab, status.lab và IP lab-svc.
+
+[req]
+default_bits       = 2048
+default_md         = sha256
+prompt             = no
+distinguished_name = req_distinguished_name
+req_extensions     = v3_req
+x509_extensions    = v3_ca
+
+[req_distinguished_name]
+C  = VN
+ST = HoChiMinh
+L  = HoChiMinh
+O  = LinuxProjectLab
+OU = WebSecurity-M2
+CN = app.lab
+
+[v3_req]
+basicConstraints = critical, CA:FALSE
+keyUsage         = critical, digitalSignature, keyEncipherment
+extendedKeyUsage = serverAuth
+subjectAltName   = @alt_names
+
+[v3_ca]
+subjectKeyIdentifier   = hash
+authorityKeyIdentifier = keyid:always,issuer
+basicConstraints       = critical, CA:FALSE
+keyUsage               = critical, digitalSignature, keyEncipherment
+extendedKeyUsage       = serverAuth
+subjectAltName         = @alt_names
+
+[alt_names]
+DNS.1 = app.lab
+DNS.2 = status.lab
+DNS.3 = lab-svc
+IP.1  = 192.168.56.10
+IP.2  = 127.0.0.1
