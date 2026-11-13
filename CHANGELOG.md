@@ -10,6 +10,12 @@
 - M4: PostgreSQL, backup/restore.
 - M5: repo management, CI, ops toolkit.
 
+### B2 — Ops skeleton
+
+- `ops/bin/deploy.sh`: dry-run, deploy app/web/static, health-check, rollback.
+- `ops/bin/healthcheck.sh`: load, RAM, disk, service, port, alert hook.
+- `tests/smoke.sh`: kiểm tra 2 vhost, HTTPS, redirect, service, port.
+
 ## [0.1.0-dev] - 2026-11-09
 
 ### Thêm
