@@ -50,7 +50,13 @@ make lint
 make test
 ```
 
-Các target `smoke`, `restore`, `verify`, `report`, `package` sẽ báo “chưa implement” cho đến đúng block.
+`smoke` đã có từ B2 nhưng sẽ fail nếu Nginx/app/DB chưa chạy. Các target `restore`, `verify`, `report`, `package` sẽ báo “chưa implement” cho đến đúng block.
+
+```bash
+./ops/bin/deploy.sh --dry-run
+./ops/bin/healthcheck.sh --help
+./tests/smoke.sh --help
+```
 
 ## 4. Cấu trúc repo
 
