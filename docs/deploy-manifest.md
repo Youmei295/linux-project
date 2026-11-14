@@ -12,6 +12,10 @@
 | `security/firewall/ufw/apply.sh` | chạy trực tiếp | `0755` |
 | `security/fail2ban/jail.d/*.local` | `/etc/fail2ban/jail.d/` | `0644 root:root` |
 | `security/auditd/rules.d/10-identity.rules` | `/etc/audit/rules.d/10-identity.rules` | `0640 root:root` |
+| `security/lynis/apply.sh` | Chạy bằng sudo; chỉ sửa `UMASK` trong `/etc/login.defs`, giữ quyền file hiện có | Script `0755` |
+| `security/lynis/config/issue` | `/etc/issue` | `0644 root:root` |
+| `security/lynis/config/60-notes-umask.sh` | `/etc/profile.d/60-notes-umask.sh` | `0644 root:root` |
+| `security/lynis/config/60-notes-core.conf` | `/etc/security/limits.d/60-notes-core.conf` | `0644 root:root` |
 
 ## 2. Web
 
