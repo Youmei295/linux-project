@@ -1,0 +1,4 @@
+# M1-07: audit write-intent access and attribute changes to local identities.
+# 'wa' does not audit reads. Keep other owners' rules in their own fragments.
+-w /etc/passwd -p wa -k identity
+-w /etc/shadow -p wa -k identity
