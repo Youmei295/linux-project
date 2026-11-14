@@ -1,0 +1,51 @@
+M1-08 Lynis baseline — reviewed excerpts from actual VM scans
+Date: 2026-11-14. Report times below use the guest clock (Asia/Ho_Chi_Minh).
+These are curated fields, NOT complete raw reports.
+Raw files remain root-only under /var/lib/notes-lab/m108/ on each VM.
+Same package, default profile and command for both phases; no added skip-test.
+Manual audit; package-created lynis.timer disabled before baseline.
+Command (PHASE = baseline or after):
+lynis audit system --cronjob --no-colors --logfile /var/lib/notes-lab/m108/PHASE.log --report-file /var/lib/notes-lab/m108/PHASE.dat
+Stdout/stderr: /var/lib/notes-lab/m108/PHASE.console; process exit: 0.
+upload=no. Package inventory unchanged between baseline and after.
+Hardening index is a comparison aid, not a security certification.
+See remediation.md and ../../docs/evidence/02-security/2026-11-14-m1-08.md.
+
+[lab-svc]
+package=3.0.7-1
+default_profile_sha256=28368f07da8a43b0941b83702902a3acd65b2791a38f8fa321e37960d24f581a
+lynis_version=3.0.7
+report_datetime_start=2026-11-14 08:15:38
+report_datetime_end=2026-11-14 08:17:59
+lynis_tests_done=254
+hardening_index=69
+warning_count=1
+suggestion_count=44
+selected_suggestion[AUTH-9328]=present
+selected_suggestion[BANN-7126]=present
+selected_suggestion[KRNL-5820]=present
+warning[]=PKGS-7392|Found one or more vulnerable packages.
+baseline.dat_sha256=38044cd6e57c84ad14139da2b9d269fbb089560324974807962f241f8cfb5a90
+baseline.log_sha256=00e30b631dcafc6b209845507e743a4f2806b0f3760a7a2e354a166e53fc11ee
+baseline.console_sha256=9ef66be401895f426c8278b2fe14f7aecc9cef93a7f8aaa6d67a929d49b7a8f3
+
+[lab-bak]
+package=3.0.7-1
+default_profile_sha256=28368f07da8a43b0941b83702902a3acd65b2791a38f8fa321e37960d24f581a
+lynis_version=3.0.7
+report_datetime_start=2026-11-14 08:47:36
+report_datetime_end=2026-11-14 08:50:11
+lynis_tests_done=254
+hardening_index=69
+warning_count=1
+suggestion_count=44
+selected_suggestion[AUTH-9328]=present
+selected_suggestion[BANN-7126]=present
+selected_suggestion[KRNL-5820]=present
+warning[]=PKGS-7392|Found one or more vulnerable packages.
+baseline.dat_sha256=d694896521c38c79573f9e37162f19c77c6bb62fbad814631e46d2e90c22f844
+baseline.log_sha256=460a5ed9aab8035553550beeddb84f9d73e64c9bd2efe7eea08d011efe9178e5
+baseline.console_sha256=9db05c4d923e80e3aecae8ed6ea1b5c84eae644d047adfc5fc89d53fd27a57af
+
+Remaining findings require separate assessment. PKGS-7392 is not resolved here.
+Suggestion counts count report records; repeated test IDs can have several records.
