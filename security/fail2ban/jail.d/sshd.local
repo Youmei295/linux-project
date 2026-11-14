@@ -1,0 +1,16 @@
+[sshd]
+enabled = true
+port = 2222
+protocol = tcp
+backend = systemd
+journalmatch = _SYSTEMD_UNIT=ssh.service + _COMM=sshd
+filter = sshd[mode=normal, publickey=any]
+maxretry = 3
+findtime = 10m
+bantime = 1h
+bantime.increment = false
+usedns = no
+ignoreself = true
+ignoreip = 127.0.0.1/8 ::1
+# Keep temporary bans in a separate native nftables table, outside UFW rules.
+banaction = nftables[type=multiport]
