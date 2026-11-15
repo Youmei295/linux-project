@@ -1,0 +1,12 @@
+[Unit]
+Description=Run Notes Backup Daily at 2 AM
+
+[Timer]
+# Hen gio chay 2h sang moi ngay
+OnCalendar=*-*-* 02:00:00
+
+# Chay bu neu bi tat may luc 2h
+Persistent=true
+
+[Install]
+WantedBy=timers.target

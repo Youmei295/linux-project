@@ -1,0 +1,14 @@
+[Unit]
+Description=Notes App Database and Files Backup
+# Chi chay khi db da hoat dong
+After=postgresql.service
+
+[Service]
+Type=oneshot
+User=root
+# Chay script backup chinh
+ExecStart=/bin/bash /opt/notes-app/current/ops/backup/backup.sh
+
+# Luu log vao journal de de debug
+StandardOutput=journal
+StandardError=journal

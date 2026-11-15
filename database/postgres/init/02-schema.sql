@@ -1,7 +1,7 @@
--- Ket noi vao database notesdb truoc khi tao bang
+-- Chuyen context sang database ung dung de thao tac
 \c notesdb;
 
--- Tao bang notes theo dung contract
+-- Dinh nghia cau truc luu tru ghi chu chinh
 CREATE TABLE IF NOT EXISTS notes (
     id SERIAL PRIMARY KEY,
     title VARCHAR(255) NOT NULL,
@@ -9,14 +9,14 @@ CREATE TABLE IF NOT EXISTS notes (
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
--- Tao index tren cot created_at de toi uu toc do sap xep (Yeu cau M4-03)
+-- Tang toc do truy van phan trang theo thoi gian
 CREATE INDEX IF NOT EXISTS idx_notes_created_at ON notes(created_at);
 
--- Cap quyen su dung schema public cho notes_app
+-- Cho phep ung dung truy cap khong gian ten mac dinh
 GRANT USAGE ON SCHEMA public TO notes_app;
 
--- Cap cac quyen DML co ban tren bang notes cho notes_app (Khong cap quyen DROP, TRUNCATE)
+-- Cap quyen thao tac du lieu, chan quyen xoa bang
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE notes TO notes_app;
 
--- Cap quyen su dung sequence (id tu tang) cho notes_app de ho co the INSERT ban ghi moi
+-- Cho phep ung dung lay ID tu tang khi Insert
 GRANT USAGE, SELECT ON SEQUENCE notes_id_seq TO notes_app;

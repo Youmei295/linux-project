@@ -2,11 +2,11 @@
 DROP DATABASE IF EXISTS notesdb;
 DROP ROLE IF EXISTS notes_app;
 
--- Tao role notes_app, KHONG CO quyen superuser, createdb hay createrole (Yeu cau M4-02)
-CREATE ROLE notes_app WITH LOGIN PASSWORD 'CHANGE_ME' NOSUPERUSER NOCREATEDB NOCREATEROLE;
+-- Tao role notes_app, KHONG CO quyen superuser, createdb hay createrole
+CREATE ROLE notes_app WITH LOGIN PASSWORD 'Lab@M4Secure#2026' NOSUPERUSER NOCREATEDB NOCREATEROLE;
 
--- Tao database notesdb
-CREATE DATABASE notesdb;
+-- Tao database notesdb va gan chu so huu la notes_app
+CREATE DATABASE notesdb OWNER notes_app;
 
 -- Thu hoi tat ca quyen mac dinh cua cac user khac (PUBLIC) tren notesdb
 REVOKE ALL ON DATABASE notesdb FROM PUBLIC;

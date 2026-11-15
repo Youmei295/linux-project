@@ -1,13 +1,17 @@
 [Unit]
 Description=Notes App (Node.js)
-After=network.target
+# Dam bao CSDL va mang san sang truoc khi chay app
+After=network.target postgresql.service
 
 [Service]
 User=app
 WorkingDirectory=/opt/notes-app/current
 EnvironmentFile=/etc/notes-app/app.env
-# Chỉnh lại lệnh chạy Node.js thay vì python/gunicorn
+
+# Khoi chay tien trinh Node.js chinh cua ung dung
 ExecStart=/usr/bin/node src/server.js
+
+# Tu dong khoi dong lai neu ung dung bi loi (crash)
 Restart=on-failure
 RestartSec=5
 
