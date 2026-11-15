@@ -20,7 +20,7 @@ Các rule cho phép bên dưới chỉ nhận **TCP trên Host-only `enp0s8`**, 
 
 Không mở web trên `lab-bak`. Không tạo allow inbound cho `22`, `873`, `8000` hoặc `5432`. App và PostgreSQL phải tiếp tục chỉ listen localhost theo hợp đồng; firewall là lớp bổ sung, không thay cho cấu hình bind của M3/M4.
 
-Các rule không mở đường vào qua NIC NAT `enp0s3`. Cổng 80/443 cho cả mạng Host-only phục vụ demo trên host và kiểm tra từ VM còn lại. SSH giới hạn từng IP: `lab-bak` không được mở kết nối SSH mới tới `lab-svc`. Nếu triển khai bastion ở M1-09 sau này, cần cập nhật policy và nghiệm thu riêng.
+Các rule nền M1-04 không mở đường vào qua NIC NAT `enp0s3`. Cổng 80/443 cho cả mạng Host-only phục vụ demo trên host và kiểm tra từ VM còn lại. Trong baseline M1-04, `lab-bak` không được mở kết nối SSH mới tới `lab-svc`. [M1-09](14-m1-09-bastion.md) bổ sung riêng luồng `.11 → .10:2222` cho ProxyJump; giữ nguyên các rule nền còn lại.
 
 ## 2. IPv6 và các rule nền của Ubuntu
 
@@ -147,3 +147,5 @@ M2 nhận đường vào IPv4 TCP80/443 của `lab-svc`; M3/M4 giữ app/DB trê
 M5 kiểm tra service/port tại máy dịch vụ bằng `systemctl`, `ss` và health endpoint qua Nginx; chưa có yêu cầu mở cổng monitoring riêng. Log firewall nằm trong kernel journal, hoặc `ufw.log` nếu rsyslog được cấu hình.
 
 M1-04 không sửa SSH daemon, không cài fail2ban/auditd/Lynis, không triển khai bastion và không thay thế M1-05. Mọi ảnh/log được đưa vào Git phải loại bỏ mật khẩu, private key, token; raw log và bản sao cấu hình giữ ngoài repo.
+
+Sau khi bổ sung rule M1-09, kiểm tra digest của script M1-04 sẽ từ chối thay đổi ngoài baseline. Đây là cơ chế bảo vệ trạng thái lịch sử; không xóa marker `managed` hoặc sửa fingerprint để vượt qua. Quản lý phần bổ sung và hoàn tác theo runbook M1-09; UFW có thể thay cả file `*.old`, nên xóa rule chưa tự bảo đảm mọi digest lịch sử khớp lại.

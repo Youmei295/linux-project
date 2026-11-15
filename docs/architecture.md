@@ -1,115 +1,134 @@
 # Kiến trúc hệ thống
 
-## 1. Phạm vi M1-01
+Người phụ trách hạ tầng: **Nguyễn Ngọc Tuân (M1)**. Hai VM Ubuntu Server 22.04.5 LTS chạy trên Oracle VirtualBox, dùng NAT để truy cập Internet và Host-only để quản trị, trao đổi nội bộ.
 
-M1-01 dựng hai VM nền Ubuntu Server 22.04.5 LTS trên Oracle VirtualBox, đặt hostname, cấu hình NAT + Host-only và tạo snapshot `base-clean` sau khi kiểm tra. Người phụ trách: Nguyễn Ngọc Tuân (M1).
+## 1. Trạng thái triển khai
 
-Tài liệu này mô tả cấu hình M1-01. Hai VM đã được kiểm tra ngày 12/11/2026 và có snapshot `base-clean`; xem [biên bản thực tế](evidence/01-system/2026-11-12-m1-01.md) và [checklist M1-01](04-m1-checklist-ngay-dau.md). Giới hạn còn lại là guest ping Windows chưa có phản hồi; SSH từ Windows và ping/TCP giữa hai VM đều đạt.
+M1-01 đến M1-09 đã có bằng chứng nghiệm thu trên hai VM. M1-09 bổ sung sơ đồ chiều traffic và dùng `lab-bak` làm bastion cho `ProxyJump`; kết nối thật, rollback và kiểm tra sau khởi động lại đã đạt. [Biên bản M1-09](evidence/01-system/2026-11-15-m1-09.md) ghi đầu ra, snapshot và các hiện tượng client/BIOS gặp trong quá trình thử.
 
-Nginx, ứng dụng, PostgreSQL, backup và các cấu hình gia cố bảo mật được triển khai ở các đầu việc tiếp theo. Snapshot `base-clean` của M1-01 chỉ đánh dấu nền Ubuntu và mạng đã kiểm tra; chưa chứng nhận hoàn thành toàn bộ Block 1.
+| Phần việc | Trạng thái đã kiểm chứng | Bằng chứng |
+|---|---|---|
+| M1-01: hai VM, hostname, NAT + Host-only | IP và định danh riêng, boot từ đĩa, snapshot `base-clean` | [M1-01](evidence/01-system/2026-11-12-m1-01.md) |
+| M1-02: quản trị non-root | User `admin`, SSH bằng khóa, sudo yêu cầu mật khẩu | [M1-02](evidence/02-security/2026-11-12-m1-02.md) |
+| M1-03: dữ liệu | `/srv/data` và `/srv/backup` mount ext4 bằng UUID, còn sau reboot | [M1-03](evidence/01-system/2026-11-12-m1-03.md) |
+| M1-04: UFW | Deny incoming/routed, allow outgoing; mở theo nguồn, đích, interface | [M1-04](evidence/02-security/2026-11-13-m1-04.md) |
+| M1-05: SSH | Cổng `2222`, key-only, root login bị tắt, giới hạn lần thử và thời gian đăng nhập | [M1-05](evidence/02-security/2026-11-13-m1-05.md) |
+| M1-06: fail2ban | Jail SSH có demo ban thật; `3` lần lỗi / `10m`, ban `1h` | [M1-06](evidence/02-security/2026-11-13-m1-06.md) |
+| M1-07: auditd | Watch `/etc/passwd`, `/etc/shadow` với `wa`, key `identity`; có sự kiện thực tế | [M1-07](evidence/02-security/2026-11-13-m1-07.md) |
+| M1-08: Lynis | Cả hai VM `69 → 70`, `254` test; sửa ba finding, còn cảnh báo `PKGS-7392` | [M1-08](evidence/02-security/2026-11-14-m1-08.md) |
+| M1-09: sơ đồ và bastion | ProxyJump host → `lab-bak` → `lab-svc`; giới hạn TCP forwarding, rollback và kiểm tra sau reboot đạt | [M1-09](evidence/01-system/2026-11-15-m1-09.md) |
 
-## 2. Hai VM nền
+Nginx, ứng dụng, PostgreSQL, lịch backup và restore dữ liệu ứng dụng vẫn là phần dự kiến cần M2–M4 triển khai. Rule UFW cho web/backup không chứng minh các dịch vụ đó đã chạy. Snapshot nền và các mốc hardening cũng không thay thế nghiệm thu toàn bộ Block 1 hoặc demo E2E.
 
-| Thuộc tính | VM dịch vụ | VM sao lưu |
+## 2. Hai VM và lưu trữ
+
+| Thuộc tính | VM dịch vụ | VM sao lưu / bastion |
 |---|---|---|
 | Tên VM / hostname | `lab-svc` | `lab-bak` |
 | Hệ điều hành | Ubuntu Server 22.04.5 LTS, amd64 | Ubuntu Server 22.04.5 LTS, amd64 |
-| Cách tạo hệ điều hành | Cài Ubuntu Server minimized từ ISO | Clone đầy đủ đĩa nguồn đã tắt, sau đó đổi mạng và định danh |
-| vCPU | 1 | 1 |
-| RAM lúc cài từ ISO | 2048 MiB | Không cài ISO lần hai trong luồng này |
-| RAM vận hành nền | 1024 MiB | 1024 MiB |
-| Đĩa hệ điều hành | VDI cấp phát động, tối đa 20 GiB | VDI cấp phát động, tối đa 20 GiB |
-| File đĩa trong thư mục VM | `lab-svc.vdi` | `lab-bak-base.vdi`, đĩa độc lập |
-| Adapter 1 | NAT, DHCP | NAT, DHCP |
-| Adapter 2 | Host-only, IP tĩnh `192.168.56.10/24` | Host-only, IP tĩnh `192.168.56.11/24` |
-| Snapshot nghiệm thu | `base-clean` | `base-clean` |
-| Vai trò về sau | Nginx, app, PostgreSQL | Nhận bản sao backup qua SSH |
+| Cách tạo hệ điều hành | Cài Ubuntu Server minimized từ ISO | Clone đầy đủ đĩa nguồn đã tắt, đổi mạng và định danh |
+| vCPU / RAM vận hành nền | `1` / `1024 MiB` | `1` / `1024 MiB` |
+| Đĩa hệ điều hành | VDI cấp phát động, tối đa `20 GiB` | VDI độc lập, tối đa `20 GiB` |
+| Đĩa dữ liệu bổ sung | `12 GiB`: `/srv/data` `4 GiB`, `/srv/backup` `8 GiB` | `12 GiB`: `/srv/data` `4 GiB`, `/srv/backup` `8 GiB` |
+| Mount dữ liệu | ext4, UUID riêng trong `/etc/fstab` | ext4, UUID riêng trong `/etc/fstab` |
+| Adapter 1 / `enp0s3` | NAT, DHCP, default route và DNS | NAT, DHCP, default route và DNS |
+| Adapter 2 / `enp0s8` | Host-only `192.168.56.10/24` | Host-only `192.168.56.11/24` |
+| SSH quản trị | `admin`, TCP `2222`, khóa từ host | `admin`, TCP `2222`, khóa từ host |
+| Vai trò dịch vụ dự kiến | Nginx, app, PostgreSQL | Nhận backup qua SSH; kiêm bastion M1-09 |
 
-Thư mục VM trên máy Windows: `D:\linux-project-vms`, nằm ngoài repo `D:\linux-project`. File VDI, OVA, snapshot và cấu hình cài đặt chứa thông tin đăng nhập được giữ ngoài Git. Hai VM cũ `Ubuntu Server 22.04` và `backup-vm` được giữ nguyên.
+Trên `lab-bak`, `/srv/backups` là symlink đến `/srv/backup`, giữ đường dẫn nhận backup `/srv/backups/notes` của [contracts](contracts.md). M1-03 chuẩn bị mount và quyền nền; M4 còn phải tạo tài khoản, thư mục và quyền dành cho backup.
 
-Máy host hiện có 8 GiB RAM và 4 CPU logic. Lần triển khai này cài `lab-svc` từ ISO, sau đó dùng `VBoxManage clonemedium` khi nguồn đã tắt để tạo một VDI độc lập cho VM mới `lab-bak`. Bản clone đã qua kiểm tra định danh và mạng sau reboot. Khi triển khai app/DB, cần đánh giá lại RAM theo tải thực tế. Dung lượng VDI cấp phát động tăng theo dữ liệu; snapshot cần thêm dung lượng trên ổ D.
+Thư mục VM trên Windows là `D:\linux-project-vms`, nằm ngoài repo `D:\linux-project`. VDI, OVA, snapshot, credential và log thô được giữ ngoài Git. Hai VM cũ `Ubuntu Server 22.04` và `backup-vm` được giữ nguyên. Chuỗi snapshot đến M1-09 là `base-clean` → `admin-ready` → `data-ready` → `firewall-ready` → `ssh-ready` → `fail2ban-ready` → `auditd-ready` → `lynis-ready` → `bastion-ready`; UUID và thời điểm nằm trong từng biên bản.
 
-Lần boot đầu của bản clone vẫn mang hostname/IP/định danh của nguồn. Giữ `lab-svc` tắt trong suốt bước chuẩn bị `lab-bak`: đổi mạng sang `.11` bằng `00-base.sh --hostname lab-bak --replace-installer-network --no-apply`, reset định danh bằng `03-clone-identity.sh --hostname lab-bak --yes`, rồi reboot ngay. Trước khi chạy đồng thời hai VM, xác nhận bản sao có hostname/IP riêng, machine-id, SSH host key và cloud-init instance ID khác nguồn; đồng thời kiểm tra UUID VDI và MAC của hai VM khác nhau.
+Host có `8 GiB` RAM và `4` CPU logic. Lúc cài ISO, `lab-svc` dùng `2048 MiB`; cấu hình nền sau cài giảm còn `1024 MiB` mỗi VM. Demo ProxyJump cần cả hai VM cùng chạy. Khi triển khai app/DB, cần đánh giá RAM theo tải thực tế; VDI cấp phát động và snapshot cùng dùng dung lượng ổ D.
 
-## 3. Mạng nền
+## 3. Mạng và chiều traffic
 
-```text
-                        Internet / kho gói Ubuntu
-                                   ^
-                                   | NAT ra ngoài
-                      +------------+------------+
-                      |                         |
-                Adapter 1                 Adapter 1
-                 lab-svc                   lab-bak
-              192.168.56.10              192.168.56.11
-                Adapter 2                 Adapter 2
-                      |                         |
-                      +------------+------------+
-                                   |
-                      VirtualBox Host-only /24
-                                   |
-                       Host Windows 192.168.56.1
+Mũi tên biểu diễn phía khởi tạo kết nối; traffic trả lời đi trong kết nối đã thiết lập. Đường qua bastion là phần bổ sung M1-09.
+
+```mermaid
+flowchart LR
+    host["Windows host<br/>192.168.56.1<br/>Giữ private key"]
+    subgraph hostonly["VirtualBox Host-only 192.168.56.0/24"]
+        bak["lab-bak<br/>192.168.56.11<br/>SSH 2222 / bastion M1-09"]
+        svc["lab-svc<br/>192.168.56.10<br/>SSH 2222 / VM dịch vụ"]
+    end
+    internet["Internet / kho gói Ubuntu"]
+    host -->|"SSH 2222: hop 1"| bak
+    bak -->|"TCP 2222: hop 2 của ProxyJump"| svc
+    host -.->|"SSH 2222 trực tiếp để phục hồi"| svc
+    svc -->|"NAT ra ngoài: enp0s3"| internet
+    bak -->|"NAT ra ngoài: enp0s3"| internet
 ```
 
-- Adapter 1 nhận địa chỉ, DNS và default route qua NAT để VM truy cập kho gói. Không cần chuyển tiếp cổng NAT để host truy cập VM qua Host-only.
-- Adapter 2 kết nối host với hai VM và hai VM với nhau. IP host dự kiến `192.168.56.1/24`; hai IP `.10` và `.11` phải chưa được thiết bị khác sử dụng.
-- Adapter Host-only không đặt gateway mặc định hoặc DNS riêng; default route tiếp tục đi qua NAT.
-- Tắt DHCP của mạng Host-only dùng cho lab hoặc bảo đảm dải cấp phát không chồng `.10` và `.11`.
-- Cả hai VM phải gắn cùng một adapter Host-only trên Windows. Tên adapter lấy từ `VBoxManage list hostonlyifs`, không giả định máy Windows dùng tên `vboxnet0`.
-- Không gắn Bridged trong cấu hình nền này. Mạng Host-only thuộc máy host hiện tại; mỗi thành viên có thể dùng cùng cặp IP khi chạy lab riêng trên máy mình.
+Adapter Host-only không có gateway mặc định hoặc DNS riêng. Hai VM dùng cùng adapter Host-only của VirtualBox; DHCP Host-only không được cấp chồng `.10` và `.11`. Không dùng Bridged và không tạo NAT port forwarding. Địa chỉ NAT trên từng VM có thể trùng nhau vì nằm trong hai mạng NAT riêng; địa chỉ Host-only phải khác nhau.
 
-## 4. Cấu hình trong repo
+| Nguồn khởi tạo | Đích | Mục đích và trạng thái |
+|---|---|---|
+| Host `192.168.56.1` | `lab-bak:2222` trên `enp0s8` | Quản trị trực tiếp; hop đầu ProxyJump |
+| Host `192.168.56.1` | `lab-svc:2222` trên `enp0s8` | SSH trực tiếp giữ lại để phục hồi |
+| `lab-bak` `.11` | `lab-svc` `.10:2222` trên `enp0s8` | Rule bổ sung M1-09 cho hop thứ hai |
+| Host-only `192.168.56.0/24` | `lab-svc:80,443` trên `enp0s8` | UFW đã cho phép; chờ M2 triển khai web |
+| `lab-svc` `.10` | `lab-bak` `.11:2222` trên `enp0s8` | UFW đã cho phép cho backup; chờ M4 triển khai tài khoản, rsync và restore |
+| Hai VM | Internet qua NAT | Cài/cập nhật gói, DNS và kết nối đi ra theo policy UFW |
+
+UFW giữ mặc định deny incoming/routed, allow outgoing. Không mở `8000`, `5432` hoặc rsync daemon `873` ra Host-only; thiết kế backup dùng rsync qua SSH `2222`. Luồng ProxyJump tạo kết nối TCP từ tiến trình SSH trên `lab-bak` đến `lab-svc`, không cần bật IP forwarding hoặc thêm `ufw route allow`.
+
+## 4. Bastion M1-09
+
+Trên host, alias `lab-svc` dùng `ProxyJump lab-bak`; alias `lab-svc-direct` đi thẳng đến `.10`. Mẫu nằm ở [`infra/inventory/ssh_config.example`](../infra/inventory/ssh_config.example), cách cài và demo trong [runbook M1-09](14-m1-09-bastion.md).
+
+Client trên host xác thực riêng với hai SSH server và kiểm tra host key của cả hai. Private key ở host, không chép vào `lab-bak`, không bật agent forwarding. `lab-svc` nhìn thấy nguồn TCP là `192.168.56.11`; SSH server trên `lab-bak` nhìn thấy host `192.168.56.1`. [OpenSSH mô tả ProxyJump](https://manpages.ubuntu.com/manpages/jammy/man5/ssh_config.5.html) là kết nối qua jump host rồi chuyển tiếp TCP đến đích.
+
+Chỉ `lab-bak` nhận fragment `90-bastion-admin.conf`: cho `admin` dùng `AllowTcpForwarding local`, giới hạn `PermitOpen 192.168.56.10:2222`, đặt `PermitListen none`. SSH key-only, tắt root login và tắt agent forwarding từ M1-05 vẫn phải còn hiệu lực. Kiểm tra bằng `sshd -t`, `sshd -T -C` và kết nối thật trước/sau reboot.
+
+`admin` vẫn có shell và sudo, còn đường SSH trực tiếp từ host đến cả hai VM. Vì vậy bastion phục vụ học và demo một đường truy cập qua hai hop, không tạo vùng mạng cô lập hay bắt buộc mọi quản trị đi qua bastion. Hạn chế forwarding của sshd cũng không khóa mọi cách chuyển tiếp mà user có shell/sudo có thể tự chạy; xem [sshd_config(5)](https://manpages.ubuntu.com/manpages/jammy/man5/sshd_config.5.html).
+
+## 5. Luồng ứng dụng và backup dự kiến
+
+Các thành phần dưới đây theo [contracts](contracts.md), chưa có nghiệm thu dịch vụ trong M1-01–09:
+
+```mermaid
+flowchart LR
+    browser["Browser / curl"]
+    subgraph svc["lab-svc 192.168.56.10 — dịch vụ dự kiến"]
+        nginx["Nginx 80/443<br/>app.lab + status.lab"]
+        app["Node.js / Express<br/>127.0.0.1:8000"]
+        db["PostgreSQL<br/>127.0.0.1:5432"]
+        backup["Dump + nội dung web<br/>/var/backups/notes"]
+        nginx -->|"app.lab"| app
+        app --> db
+        db -->|"pg_dump dự kiến"| backup
+    end
+    bak["lab-bak<br/>/srv/backups/notes"]
+    browser -->|"HTTP 80 / HTTPS 443"| nginx
+    backup -->|"rsync qua SSH 2222 dự kiến"| bak
+```
+
+| Thành phần | Owner | Bàn giao cần hoàn thiện |
+|---|---|---|
+| Nginx, hai virtual host, HTTPS | M2 | Cổng `80/443`, TLS và site status |
+| Node.js / Express, `notes-app` | M3 | Chỉ nghe `127.0.0.1:8000`, API và systemd unit |
+| PostgreSQL, backup/restore/rsync | M4 | DB chỉ nghe `127.0.0.1:5432`; tài khoản backup riêng, retention và restore thật |
+| Deploy, health-check, cảnh báo, menu | M5 | Tích hợp dịch vụ theo tên/port trong contracts; không suy ra E2E từ scaffold/toolkit |
+
+Đường SSH backup `.10 → .11` độc lập với đường bastion `.11 → .10`. Khóa quản trị trên host không phải khóa backup tự động của M4. Thay đổi các giá trị đã chốt cần PR và owner bị ảnh hưởng review.
+
+## 6. Cấu hình trong repo và cách tái hiện
 
 | Nguồn | Mục đích |
 |---|---|
-| `infra/vm/New-LabVM.ps1` | Tạo một VM mới, kiểm tra ISO, chuẩn bị cài Ubuntu tự động; từ chối ghi đè VM có sẵn |
-| `infra/vm/autoinstall.yaml.tpl` | Mẫu cài Ubuntu Server minimized, mạng, tài khoản admin và SSH; được render ngoài repo |
-| `infra/bootstrap/00-base.sh` | Đặt hostname, ánh xạ hosts và cấu hình NAT/Host-only theo tên VM |
-| `infra/bootstrap/03-clone-identity.sh` | Chỉ dùng cho clone mới `lab-bak`: reset machine-id, SSH host key và tạo cloud-init instance ID mới qua NoCloud trước reboot |
-| `infra/vm/netplan/01-lab.yaml` | Mẫu Netplan cho `lab-svc`; cần đối chiếu tên interface thực tế |
-| `infra/vm/hosts` | Ánh xạ tên lab dùng khi cấu hình guest |
-| `infra/inventory/hosts.ini` | Danh sách VM, IP và vai trò phục vụ triển khai |
-| `docs/contracts.md` | Các thông số giao tiếp của hệ thống hoàn chỉnh |
+| `infra/vm/New-LabVM.ps1`, `autoinstall.yaml.tpl` | Tạo VM mới và chuẩn bị cài Ubuntu; không ghi đè VM có sẵn |
+| `infra/bootstrap/00-base.sh` | Đặt hostname, hosts và NAT/Host-only theo tên VM |
+| `infra/bootstrap/03-clone-identity.sh` | Chỉ dùng một lần cho clone mới: reset định danh và SSH host key trước reboot |
+| `infra/bootstrap/01-users-sudo.sh`, `02-disk-mount.sh` | Quản trị non-root và mount dữ liệu |
+| `infra/vm/netplan/01-lab.yaml`, `infra/vm/hosts` | Mẫu mạng và ánh xạ hostname; đối chiếu interface thực tế |
+| `infra/inventory/hosts.ini` | Danh sách IP/vai trò; inventory không tự triển khai bastion |
+| `infra/inventory/ssh_config.example` | Mẫu SSH client trên host, gồm ProxyJump và đường trực tiếp |
+| `security/ssh/sshd_config.d/90-bastion-admin.conf` | Ngoại lệ forwarding M1-09, chỉ cài trên `lab-bak` |
+| `security/ssh/sshd_config.d/99-hardening.conf` | Chính sách xác thực SSH M1-05 trên cả hai VM |
+| `security/firewall/`, `security/fail2ban/`, `security/auditd/`, `security/lynis/` | Policy và hướng dẫn các mốc bảo mật |
 
-Trong guest, kiểm tra `ip -br link` trước khi gọi script. Hai tên interface mặc định dự kiến là `enp0s3` cho NAT và `enp0s8` cho Host-only; nếu máy dùng tên khác, truyền đúng tên bằng tham số. Script tạo `/etc/netplan/99-notes-lab.yaml` và kiểm tra cấu hình Netplan đã gộp trước khi áp dụng.
+Khi dựng lại từ đầu, giữ `lab-svc` tắt trong lần boot đầu của clone `lab-bak`, đổi IP sang `.11` và reset định danh rồi reboot. Chỉ chạy đồng thời khi hostname/IP, machine-id, SSH host key, cloud-init instance ID, UUID VDI và MAC đã khác nguồn. Xem [checklist M1-01](04-m1-checklist-ngay-dau.md) và [hướng dẫn chia sẻ VM](05-chia-se-vm-virtualbox.md).
 
-Với bản clone, `--replace-installer-network` sao lưu rồi thay thế đúng hai file Netplan của installer/cloud-init nếu có: `00-installer-config.yaml` và `50-cloud-init.yaml`. Các file Netplan khác vẫn được giữ; cần kiểm tra cấu hình đã gộp để IP `.10` của nguồn không còn trên NIC Host-only của bản sao. `--no-apply` chuẩn bị file, giữ kết nối hiện tại tới khi reboot. Script reset định danh không tự reboot và không chạy lại sau khi đã thành công.
-
-Luồng cài tự động tạo tài khoản `admin` với quyền sudo và SSH bằng khóa trên cổng `2222`, đúng contracts; mật khẩu chỉ phục vụ console/sudo. Private key và mật khẩu trên máy này nằm trong `D:\linux-project-vms\secrets`, thư mục giới hạn quyền truy cập. Đây là truy cập tối thiểu để kiểm tra VM; chưa thay thế nghiệm thu tài khoản, SSH hardening đầy đủ và UFW ở M1-02/04/05. Script `00-base.sh` chỉ cấu hình mạng/hostname, không tự đổi SSH.
-
-## 5. Luồng dịch vụ dự kiến ở các bước sau
-
-Các thành phần dưới đây là thiết kế theo [contracts](contracts.md), chưa phải kết quả triển khai của M1-01.
-
-```text
-Browser / curl trên host
-  | HTTP 80 -> HTTPS 443
-  v
-lab-svc: Nginx
-  |-- app.lab -> Node.js / Express 127.0.0.1:8000
-  |                  |
-  |                  v
-  |             PostgreSQL 127.0.0.1:5432
-  |
-  +-- status.lab -> trang trạng thái
-
-lab-svc: /var/backups/notes
-  |
-  | rsync qua SSH (cổng đích theo hợp đồng sau hardening)
-  v
-lab-bak: /srv/backups/notes
-```
-
-| Thành phần dự kiến | Owner | Ghi chú |
-|---|---|---|
-| Firewall, tài khoản, SSH hardening, auditd, fail2ban, Lynis | M1 | Nghiệm thu theo các đầu việc M1 tiếp theo |
-| Nginx, 2 virtual host, HTTPS | M2 | Cổng 80/443 trên `lab-svc` |
-| Node.js / Express, service `notes-app` | M3 | Chỉ nghe `127.0.0.1:8000` |
-| PostgreSQL, backup/restore/rsync | M4 | DB chỉ nghe `127.0.0.1:5432`; không mở ra Host-only |
-| Deploy, health-check, cảnh báo, menu | M5 | Dùng tên service/port đã chốt trong contracts |
-
-## 6. Điều kiện nghiệm thu nền
-
-Hai VM boot được từ đĩa sau khi tháo ISO, hostname và IP vẫn đúng sau reboot, truy cập được host và VM còn lại qua Host-only, có default route/DNS qua NAT. Bản clone phải có định danh riêng và dùng đĩa độc lập. Chỉ tạo và ghi nhận `base-clean` sau khi các kiểm tra này đạt, hai guest đã shutdown sạch.
-
-Lưu output có hostname và thời điểm kiểm tra vào `docs/evidence/01-system/`; kèm thông số VM và danh sách snapshot từ VirtualBox. Không lưu mật khẩu, private key, nội dung unattended installer hoặc VM image vào evidence. Hướng dẫn xuất/import OVA tiếp theo ở [docs/05](05-chia-se-vm-virtualbox.md).
+Lưu bằng chứng có hostname, thời gian, boot ID và kết quả thực tế vào `docs/evidence/`. Giữ snapshot các mốc trước, shutdown sạch trước khi tạo snapshot nghiệm thu mới. Không đưa private key, mật khẩu, bản installer có credential hoặc VM image vào repo.

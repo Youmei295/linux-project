@@ -1,0 +1,30 @@
+# Copy to a separate client config and adapt the two local file paths below.
+# Example: ssh -F ~/.ssh/notes-lab.conf lab-svc
+# Pin BOTH host keys through a trusted console before using StrictHostKeyChecking.
+Host lab-bak
+    HostName 192.168.56.11
+    ProxyJump none
+
+Host lab-svc
+    HostName 192.168.56.10
+    ProxyJump lab-bak
+
+Host lab-svc-direct
+    HostName 192.168.56.10
+    ProxyJump none
+
+Host lab-bak lab-svc lab-svc-direct
+    User admin
+    Port 2222
+    IdentityFile ~/.ssh/notes_lab_ed25519
+    UserKnownHostsFile ~/.ssh/known_hosts
+    IdentitiesOnly yes
+    IdentityAgent none
+    StrictHostKeyChecking yes
+    BatchMode yes
+    PreferredAuthentications publickey
+    PasswordAuthentication no
+    KbdInteractiveAuthentication no
+    ForwardAgent no
+    ConnectTimeout 30
+    ConnectionAttempts 1
