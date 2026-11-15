@@ -19,6 +19,12 @@ app.post('/api/notes', (req, res) => {
     res.status(201).json({ message: 'Note created (stub)', data: req.body });
 });
 
-app.listen(PORT, '127.0.0.1', () => {
-    console.log(`Node.js app listening on 127.0.0.1:${PORT}`);
-});
+if (require.main === module) {
+    // Chỉ lắng nghe (listen) khi chạy trực tiếp file server.js (node src/server.js)
+    app.listen(PORT, '127.0.0.1', () => {
+        console.log(`Node.js app listening on 127.0.0.1:${PORT}`);
+    });
+}
+
+// Thêm dòng này để export app ra cho file test sử dụng
+module.exports = app;
