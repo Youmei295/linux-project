@@ -23,7 +23,7 @@ markdownlint: ## Kiểm tra Markdown
 	@if command -v markdownlint >/dev/null 2>&1; then \
 		markdownlint '**/*.md'; \
 	elif command -v npx >/dev/null 2>&1; then \
-		npx --yes markdownlint-cli '**/*.md'; \
+		npx --yes markdownlint-cli2 '**/*.md'; \
 	else \
 		echo "markdownlint chưa cài; bỏ qua"; \
 	fi
