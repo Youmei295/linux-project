@@ -17,3 +17,4 @@
 | **Cấu trúc Bảng** | `notes(id, title, body, created_at)` | M4 |
 | **Đường dẫn Backup** | `/var/backups/notes` → `backup@192.168.56.11:/srv/backups/notes` | M4 |
 | **Lịch Backup/Retention** | 7 ngày, 02:00 hằng ngày, systemd timer | M4 |
+| **DSN mẫu (không kèm mật khẩu)** | `postgresql://notes_app:<MẬT_KHẨU>@127.0.0.1:5432/notesdb` — mật khẩu do M4 gửi riêng cho M3 | M4 |
