@@ -16,6 +16,12 @@
 - `ops/bin/healthcheck.sh`: load, RAM, disk, service, port, alert hook.
 - `tests/smoke.sh`: kiểm tra 2 vhost, HTTPS, redirect, service, port.
 
+### B3 — Deploy v0
+
+- `ops/bin/deploy.sh`: deploy app thật, `npm ci`, systemd unit, symlink Nginx, health-check, rollback.
+- `--smoke` để chạy smoke test sau deploy.
+- `docs/runbooks/01-trien-khai.md`: quy trình deploy/rollback.
+
 ## [0.1.0-dev] - 2026-11-09
 
 ### Thêm
