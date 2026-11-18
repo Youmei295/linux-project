@@ -10,14 +10,13 @@ User=app
 Group=app
 
 # Đường dẫn cài đặt app theo đúng Hợp đồng (Contracts)
-WorkingDirectory=/opt/notes-app/current
+WorkingDirectory=/opt/notes-app
 
 # Yêu cầu M3-05: Lấy bí mật từ file môi trường bảo mật
 EnvironmentFile=/etc/notes-app/app.env
 
 # Lệnh khởi chạy ứng dụng
-ExecStart=/usr/bin/node src/server.js
-
+ExecStart=/usr/local/bin/node src/server.js
 # Yêu cầu M3-05: Tự động khởi động lại nếu app bị crash
 Restart=on-failure
 RestartSec=5
