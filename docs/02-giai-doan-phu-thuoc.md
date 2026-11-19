@@ -82,7 +82,7 @@
 
 ---
 
-### Block 3 — Nối app ↔ DB, systemd, TLS (16–17/11)
+### Block 3 — Nối app ↔ DB, systemd, TLS (16–18/11)
 
 **Mục tiêu:** app thật nối DB thật, chạy như dịch vụ; TLS sẵn sàng; deploy bản đầu.
 
@@ -107,7 +107,7 @@
 
 ---
 
-### Block 4 — E2E qua web (18–19/11)
+### Block 4 — E2E qua web (19–20/11)
 
 **Mục tiêu:** chứng minh luồng thật `HTTPS → Nginx → app → DB`.
 
@@ -134,7 +134,7 @@
 
 ---
 
-### Block 5 — Bảo mật + backup + health-check (20–22/11)
+### Block 5 — Bảo mật + backup + health-check (21–22/11)
 
 **Mục tiêu:** hoàn thành 3 mảng chiếm 55% điểm: bảo mật, sao lưu, tự động hóa. Các nhánh dưới đây **chạy song song**.
 
