@@ -1,9 +1,13 @@
 const express = require('express');
 const { Pool } = require('pg');
+const fs = require('fs');
 const path = require('path');
 
-// Đọc thông tin từ file app/env/app.env
-require('dotenv').config({ path: path.resolve(__dirname, '../env/app.env') });
+// Đọc env local nếu có; production lấy EnvironmentFile từ systemd.
+const envFile = process.env.ENV_FILE || path.resolve(__dirname, '../env/app.env');
+if (fs.existsSync(envFile)) {
+    require('dotenv').config({ path: envFile });
+}
 
 const app = express();
 app.use(express.json());

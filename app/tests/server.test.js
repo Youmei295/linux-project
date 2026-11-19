@@ -1,19 +1,20 @@
 const request = require('supertest');
 const app = require('../src/server'); // Trỏ đúng về file server.js
 
-describe('Block 3 - Kiểm thử API với Database PostgreSQL thật', () => {
-
-    // 1. Test cho Health Check (Giữ nguyên)
-    test('GET /healthz - Trả về mã 200 và trạng thái ok', async () => {
-        const res = await request(app).get('/healthz');
-        expect(res.statusCode).toBe(200);
-        expect(res.body).toEqual({
-            status: 'ok',
-            framework: 'nodejs'
-        });
+test('GET /healthz - Trả về mã 200 và trạng thái ok', async () => {
+    const res = await request(app).get('/healthz');
+    expect(res.statusCode).toBe(200);
+    expect(res.body).toEqual({
+        status: 'ok',
+        framework: 'nodejs'
     });
+});
 
-    // 2. Test Đọc dữ liệu thật
+const describeWithDb = process.env.DATABASE_URL ? describe : describe.skip;
+
+describeWithDb('Block 3 - Kiểm thử API với Database PostgreSQL thật', () => {
+
+    // 1. Test Đọc dữ liệu thật
     test('GET /api/notes - Trả về danh sách từ Database', async () => {
         const res = await request(app).get('/api/notes');
         expect(res.statusCode).toBe(200);
