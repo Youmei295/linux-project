@@ -14,8 +14,8 @@
 | **B1** | 09–12/11 (4 ngày) | Chốt hợp đồng, scaffold repo, 2 VM nền + CI | ALL | `contracts` + `architecture` merged; repo/CI xanh; 2 VM SSH được |
 | **B2** | 13–15/11 (3 ngày) | Cài khung dịch vụ song song | M1–M5 | Nginx placeholder 2 host; app `/healthz`; DB localhost; menu chạy; tag `v0.1` |
 | **B3** | 16–17/11 (2 ngày) | Nối app ↔ DB, systemd, TLS | M1–M5 | App đọc/ghi DB; systemd active; TLS config OK |
-| **B4** | 18–19/11 (2 ngày) | E2E qua web | M1–M5 | HTTPS → Nginx → app → DB; 2 vhost; kill app tự restart; tag `v0.2` |
-| **B5** | 20–22/11 (3 ngày) | Bảo mật + backup + health-check | M1, M2, M3, M4, M5 | fail2ban ban; auditd event; backup + rsync; alert; rotate log |
+| **B4** | 19–20/11 (2 ngày) | E2E qua web | M1–M5 | HTTPS → Nginx → app → DB; 2 vhost; kill app tự restart; tag `v0.2` |
+| **B5** | 21–22/11 (2 ngày) | Bảo mật + backup + health-check | M1, M2, M3, M4, M5 | fail2ban ban; auditd event; backup + rsync; alert; rotate log |
 | **B6** | 23–24/11 (2 ngày) | Tích hợp toolkit + diễn tập restore | M1–M5 | Xóa dữ liệu → restore khớp; deploy lỗi rollback; shellcheck sạch; tag `v0.3` |
 | **B7** | 25–29/11 (5 ngày) | Báo cáo, tổng duyệt, đóng gói | ALL | Demo 12–15' đạt; PDF; `tar.gz`; tag `v1.0` |
 | **B8** | 30/11–03/12 (4 ngày) | Buffer, kiểm tra cuối & nộp | ALL | Đã nộp muộn nhất 03/12; mục tiêu 02/12 |
