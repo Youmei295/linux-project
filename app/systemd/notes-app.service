@@ -1,15 +1,33 @@
 [Unit]
-Description=Notes App (Node.js)
-After=network.target
+Description=Notes App Node.js Service (Block 3)
+# Đảm bảo mạng và Database chạy xong thì app mới được bật lên
+After=network.target postgresql.service
 
 [Service]
+Type=simple
+# Yêu cầu M3-05: Chạy app dưới quyền user 'app' (không dùng root)
 User=app
+Group=app
+
+# Đường dẫn cài đặt app theo đúng Hợp đồng (Contracts)
 WorkingDirectory=/opt/notes-app/current
+
+# Yêu cầu M3-05: Lấy bí mật từ file môi trường bảo mật
 EnvironmentFile=/etc/notes-app/app.env
-# Chỉnh lại lệnh chạy Node.js thay vì python/gunicorn
-ExecStart=/usr/bin/node src/server.js
+
+# Lệnh khởi chạy ứng dụng
+ExecStart=/usr/bin/env node src/server.js
+# Yêu cầu M3-05: Tự động khởi động lại nếu app bị crash
 Restart=on-failure
 RestartSec=5
+
+# Yêu cầu M3-07 (Khuyến khích): Gia cố bảo mật cho systemd unit
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+# Chỉ cho phép app ghi log hoặc ghi file tạm vào thư mục quy định (nếu cần)
+# ReadWritePaths=/opt/notes-app/current/logs
 
 [Install]
 WantedBy=multi-user.target
