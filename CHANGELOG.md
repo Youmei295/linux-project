@@ -22,6 +22,11 @@
 - `--smoke` để chạy smoke test sau deploy.
 - `docs/runbooks/01-trien-khai.md`: quy trình deploy/rollback.
 
+### B4 — E2E smoke
+
+- `tests/smoke.sh`: kiểm tra HTTPS 2 vhost, redirect 301, GET/POST API, dữ liệu đọc lại từ DB, service, port, PostgreSQL.
+- `deploy.sh --smoke`: chạy smoke sau deploy và rollback nếu smoke fail.
+
 ## [0.1.0-dev] - 2026-11-09
 
 ### Thêm
