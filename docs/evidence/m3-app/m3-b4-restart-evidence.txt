@@ -1,0 +1,43 @@
+=== PID TRUOC KHI KILL: 4121 ===
+=== IS-ENABLED ===
+enabled
+=== STATUS SAU KHI KILL -9 ===
+● notes-app.service - Notes App Node.js Service (Block 3)
+     Loaded: loaded (/etc/systemd/system/notes-app.service; enabled; vendor preset: enabled)
+     Active: active (running) since Thu 2026-11-19 20:42:59 +07; 1s ago
+   Main PID: 4218 (node-MainThread)
+      Tasks: 7 (limit: 1008)
+     Memory: 19.6M
+        CPU: 205ms
+     CGroup: /system.slice/notes-app.service
+             └─4218 node src/server.js
+
+Nov 19 20:42:59 lab-svc systemd[1]: Started Notes App Node.js Service (Block 3).
+Nov 19 20:42:59 lab-svc env[4218]: ◇ injected env (0) from env/app.env
+Nov 19 20:42:59 lab-svc env[4218]: Node.js app listening on 127.0.0.1:8000
+=== JOURNALCTL ===
+Nov 19 20:41:31 lab-svc env[4014]:     at node:internal/main/run_main_module:33:47 {
+Nov 19 20:41:31 lab-svc env[4014]:   code: 'MODULE_NOT_FOUND',
+Nov 19 20:41:31 lab-svc env[4014]:   requireStack: []
+Nov 19 20:41:31 lab-svc env[4014]: }
+Nov 19 20:41:31 lab-svc env[4014]: Node.js v26.13.1
+Nov 19 20:41:31 lab-svc systemd[1]: notes-app.service: Main process exited, code=exited, status=1/FAILURE
+Nov 19 20:41:31 lab-svc systemd[1]: notes-app.service: Failed with result 'exit-code'.
+Nov 19 20:41:36 lab-svc systemd[1]: notes-app.service: Scheduled restart job, restart counter is at 174.
+Nov 19 20:41:36 lab-svc systemd[1]: Stopped Notes App Node.js Service (Block 3).
+Nov 19 20:41:36 lab-svc systemd[1]: Started Notes App Node.js Service (Block 3).
+Nov 19 20:41:37 lab-svc env[4045]: ◇ injected env (0) from env/app.env
+Nov 19 20:41:37 lab-svc env[4045]: Node.js app listening on 127.0.0.1:8000
+Nov 19 20:42:25 lab-svc systemd[1]: Stopping Notes App Node.js Service (Block 3)...
+Nov 19 20:42:25 lab-svc systemd[1]: notes-app.service: Deactivated successfully.
+Nov 19 20:42:25 lab-svc systemd[1]: Stopped Notes App Node.js Service (Block 3).
+Nov 19 20:42:25 lab-svc systemd[1]: Started Notes App Node.js Service (Block 3).
+Nov 19 20:42:25 lab-svc env[4121]: ◇ injected env (0) from env/app.env
+Nov 19 20:42:25 lab-svc env[4121]: Node.js app listening on 127.0.0.1:8000
+Nov 19 20:42:53 lab-svc systemd[1]: notes-app.service: Main process exited, code=killed, status=9/KILL
+Nov 19 20:42:53 lab-svc systemd[1]: notes-app.service: Failed with result 'signal'.
+Nov 19 20:42:59 lab-svc systemd[1]: notes-app.service: Scheduled restart job, restart counter is at 1.
+Nov 19 20:42:59 lab-svc systemd[1]: Stopped Notes App Node.js Service (Block 3).
+Nov 19 20:42:59 lab-svc systemd[1]: Started Notes App Node.js Service (Block 3).
+Nov 19 20:42:59 lab-svc env[4218]: ◇ injected env (0) from env/app.env
+Nov 19 20:42:59 lab-svc env[4218]: Node.js app listening on 127.0.0.1:8000
