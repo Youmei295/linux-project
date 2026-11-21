@@ -1,0 +1,38 @@
+# Fail2ban jails cho Nginx tầng web (Block 5 — M2)
+# Đích triển khai trên lab-svc: /etc/fail2ban/jail.d/nginx.local
+# Tham chiếu: security/fail2ban/jail.d/sshd.local (dùng nftables, không đụng UFW rules)
+
+[nginx-botsearch]
+enabled = true
+port = http,https
+protocol = tcp
+filter = nginx-botsearch
+logpath = /var/log/nginx/app.access.log
+          /var/log/nginx/status.access.log
+          /var/log/nginx/access.log
+          /var/log/nginx/app.error.log
+          /var/log/nginx/status.error.log
+          /var/log/nginx/error.log
+maxretry = 5
+findtime = 10m
+bantime = 1h
+usedns = no
+ignoreself = true
+ignoreip = 127.0.0.1/8 ::1
+banaction = nftables[type=multiport]
+
+[nginx-limit-req]
+enabled = true
+port = http,https
+protocol = tcp
+filter = nginx-limit-req
+logpath = /var/log/nginx/app.error.log
+          /var/log/nginx/status.error.log
+          /var/log/nginx/error.log
+maxretry = 10
+findtime = 1m
+bantime = 15m
+usedns = no
+ignoreself = true
+ignoreip = 127.0.0.1/8 ::1
+banaction = nftables[type=multiport]

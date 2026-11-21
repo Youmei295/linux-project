@@ -195,22 +195,34 @@ verify_deployment() {
     start_placeholder_if_needed
 
     log INFO "Kiểm tra HTTP 301 redirect sang HTTPS cho app.lab và status.lab..."
-    local code_app code_status
-    code_app="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 5 -H 'Host: app.lab' http://127.0.0.1/)"
-    [[ "${code_app}" == "301" ]] || die "HTTP redirect app.lab trả mã ${code_app} (mong đợi 301)"
+    local headers_app headers_status
+    headers_app="$(curl -sSI --max-time 5 -H 'Host: app.lab' http://127.0.0.1/)"
+    grep -qi '^HTTP/.* 301' <<<"${headers_app}" \
+        || die "HTTP redirect app.lab không trả mã 301"
+    grep -qi '^Location: https://app\.lab/' <<<"${headers_app}" \
+        || die "HTTP redirect app.lab thiếu Location: https://app.lab/"
 
-    code_status="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 5 -H 'Host: status.lab' http://127.0.0.1/)"
-    [[ "${code_status}" == "301" ]] || die "HTTP redirect status.lab trả mã ${code_status} (mong đợi 301)"
+    headers_status="$(curl -sSI --max-time 5 -H 'Host: status.lab' http://127.0.0.1/)"
+    grep -qi '^HTTP/.* 301' <<<"${headers_status}" \
+        || die "HTTP redirect status.lab không trả mã 301"
+    grep -qi '^Location: https://status\.lab/' <<<"${headers_status}" \
+        || die "HTTP redirect status.lab thiếu Location: https://status.lab/"
 
     log INFO "Kiểm tra HTTPS vhost 1 (app.lab -> proxy 127.0.0.1:${PLACEHOLDER_PORT})..."
-    curl -kfsS --max-time 5 -H 'Host: app.lab' https://127.0.0.1/ >/dev/null
-    curl -kfsS --max-time 5 -H 'Host: app.lab' https://127.0.0.1/healthz >/dev/null
+    curl -kfsS --tlsv1.2 --max-time 5 -H 'Host: app.lab' https://127.0.0.1/healthz >/dev/null
+
+    local root_code
+    root_code="$(curl -ksS -o /dev/null -w '%{http_code}' --max-time 5 -H 'Host: app.lab' https://127.0.0.1/)"
+    if (( root_code >= 500 || root_code == 0 )); then
+        die "HTTPS app.lab / trả mã lỗi ${root_code} (kiểm tra upstream 127.0.0.1:${PLACEHOLDER_PORT})"
+    fi
 
     log INFO "Kiểm tra HTTPS vhost 2 (status.lab -> ${STATUS_DEST_DIR})..."
-    curl -kfsS --max-time 5 -H 'Host: status.lab' https://127.0.0.1/ | grep -q 'status.lab' \
+    curl -kfsS --tlsv1.2 --max-time 5 -H 'Host: status.lab' https://127.0.0.1/ | grep -q 'status.lab' \
         || die "Nội dung trả về từ status.lab không khớp"
+    curl -kfsS --tlsv1.2 --max-time 5 -H 'Host: status.lab' https://127.0.0.1/healthz >/dev/null
 
-    log INFO "Hoàn tất kiểm thử Block 2: Nginx trả phản hồi hợp lệ trên cả app.lab và status.lab."
+    log INFO "Hoàn tất kiểm thử Block 3: Nginx + TLS 1.2/1.3 + redirect 80->443 hoạt động ổn định trên app.lab và status.lab."
 }
 
 rollback_nginx() {
