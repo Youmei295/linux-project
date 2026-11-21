@@ -9,10 +9,22 @@ set -euo pipefail
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 OPS_DIR="$(cd -- "${SCRIPT_DIR}/.." && pwd)"
 COMMON_LIB="${COMMON_LIB:-${OPS_DIR}/lib/common.sh}"
+if [[ ! -r "${COMMON_LIB}" ]]; then
+  COMMON_LIB="/usr/local/lib/notes/common.sh"
+fi
 export LOG_TAG="notes-healthcheck"
 # shellcheck source=/dev/null
 source "${COMMON_LIB}"
 setup_traps
+
+CONF_DIR="${NOTES_OPS_CONF_DIR:-}"
+if [[ -z "${CONF_DIR}" ]]; then
+  if [[ -d "${OPS_DIR}/conf" ]]; then
+    CONF_DIR="${OPS_DIR}/conf"
+  else
+    CONF_DIR="/etc/notes-ops"
+  fi
+fi
 
 SERVICES=(nginx notes-app postgresql)
 PORTS=(80 443 8000 5432)
@@ -20,15 +32,21 @@ DISK_THRESHOLD=80
 RAM_THRESHOLD=85
 LOAD_THRESHOLD=2.0
 ALERT_EMAIL="root@localhost"
+ALERT_COOLDOWN_SECONDS=900
+ALERT_ON_FAILURE=1
 NOTIFY_CMD="${NOTIFY_CMD:-${SCRIPT_DIR}/notify.sh}"
-
-if [[ -r "${OPS_DIR}/conf/services.conf" ]]; then
-  # shellcheck source=/dev/null
-  source "${OPS_DIR}/conf/services.conf"
+if [[ ! -s "${NOTIFY_CMD}" && -s "${SCRIPT_DIR}/notes-notify" ]]; then
+  NOTIFY_CMD="${SCRIPT_DIR}/notes-notify"
 fi
-if [[ -r "${OPS_DIR}/conf/thresholds.conf" ]]; then
+ALERT_STATE_FILE="${ALERT_STATE_FILE:-/var/lib/notes-lab/health.last}"
+
+if [[ -r "${CONF_DIR}/services.conf" ]]; then
   # shellcheck source=/dev/null
-  source "${OPS_DIR}/conf/thresholds.conf"
+  source "${CONF_DIR}/services.conf"
+fi
+if [[ -r "${CONF_DIR}/thresholds.conf" ]]; then
+  # shellcheck source=/dev/null
+  source "${CONF_DIR}/thresholds.conf"
 fi
 
 failures=0
@@ -47,15 +65,34 @@ Kiểm tra:
   - dung lượng / so với DISK_THRESHOLD
   - service trong SERVICES
   - port trong PORTS
+  - PostgreSQL nếu có pg_isready
+
+Tùy chọn:
+  -n, --no-alert   Không gửi cảnh báo, chỉ ghi log
+  -h, --help       Trợ giúp
 EOF
 }
 
-while (($#)); do
-  case "$1" in
-    -h|--help) usage; exit 0 ;;
-    *) die "Tham số không hợp lệ: $1 (xem --help)" ;;
+args=()
+for arg in "$@"; do
+  case "$arg" in
+    --help) args+=("-h") ;;
+    --no-alert) args+=("-n") ;;
+    *) args+=("$arg") ;;
   esac
 done
+if (( ${#args[@]} > 0 )); then set -- "${args[@]}"; else set --; fi
+
+while getopts ":hn" opt; do
+  case "$opt" in
+    n) ALERT_ON_FAILURE=0 ;;
+    h) usage; exit 0 ;;
+    :) die "Tùy chọn -${OPTARG} cần giá trị" ;;
+    \?) die "Tùy chọn không hợp lệ: -${OPTARG}" ;;
+  esac
+done
+shift $((OPTIND - 1))
+if [[ $# -gt 0 ]]; then die "Tham số dư: $*"; fi
 
 require_cmd awk
 require_cmd df
@@ -127,6 +164,18 @@ check_port() {
   fi
 }
 
+check_db() {
+  if ! command -v pg_isready >/dev/null 2>&1; then
+    warn "pg_isready không có; bỏ qua kiểm tra DB trực tiếp"
+    return
+  fi
+  if pg_isready -h 127.0.0.1 -p 5432 >/dev/null 2>&1; then
+    info "OK PostgreSQL 127.0.0.1:5432"
+  else
+    fail "PostgreSQL 127.0.0.1:5432 không sẵn sàng"
+  fi
+}
+
 check_load
 check_ram
 check_disk
@@ -137,15 +186,33 @@ done
 for port in "${PORTS[@]}"; do
   check_port "${port}"
 done
+check_db
 
 if (( failures > 0 )); then
   message="Health-check thất bại: ${failures} mục. Xem log ${LOG_FILE}."
   warn "${message}"
-  if [[ -s "${NOTIFY_CMD}" ]]; then
-    "${NOTIFY_CMD}" -s "[Notes] Health-check failed" -m "${message}" \
-      || warn "Không gửi được cảnh báo qua ${NOTIFY_CMD}"
-  else
-    warn "notify.sh chưa implement; cảnh báo mới ghi log (${ALERT_EMAIL})"
+
+  should_alert=1
+  now="$(date +%s)"
+  if [[ -f "${ALERT_STATE_FILE}" ]]; then
+    last_alert="$(cat "${ALERT_STATE_FILE}" 2>/dev/null || echo 0)"
+    if [[ "${last_alert}" =~ ^[0-9]+$ ]] && (( now - last_alert < ALERT_COOLDOWN_SECONDS )); then
+      should_alert=0
+      warn "Bỏ qua cảnh báo: còn trong cooldown ${ALERT_COOLDOWN_SECONDS}s"
+    fi
+  fi
+
+  if (( ALERT_ON_FAILURE == 1 && should_alert == 1 )); then
+    if [[ -s "${NOTIFY_CMD}" ]]; then
+      if "${NOTIFY_CMD}" -s "[Notes] Health-check failed" -m "${message}" -t "${ALERT_EMAIL}"; then
+        mkdir -p -- "$(dirname -- "${ALERT_STATE_FILE}")" 2>/dev/null || true
+        printf '%s\n' "${now}" > "${ALERT_STATE_FILE}" 2>/dev/null || true
+      else
+        warn "Không gửi được cảnh báo qua ${NOTIFY_CMD}"
+      fi
+    else
+      warn "notify.sh chưa implement; cảnh báo mới ghi log (${ALERT_EMAIL})"
+    fi
   fi
   exit 1
 fi

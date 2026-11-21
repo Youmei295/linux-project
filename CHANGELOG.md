@@ -27,6 +27,14 @@
 - `tests/smoke.sh`: kiểm tra HTTPS 2 vhost, redirect 301, GET/POST API, dữ liệu đọc lại từ DB, service, port, PostgreSQL.
 - `deploy.sh --smoke`: chạy smoke sau deploy và rollback nếu smoke fail.
 
+### B5 — Health-check, cảnh báo, xoay log
+
+- `ops/bin/healthcheck.sh`: load/RAM/disk/service/port/PostgreSQL, threshold, cooldown cảnh báo.
+- `ops/bin/notify.sh`: msmtp/mail, fallback log.
+- `ops/bin/rotate-logs.sh`: rotate, gzip, giữ N, xóa cũ.
+- `ops/systemd/notes-health.service` + `.timer`.
+- `ops/conf/thresholds.conf`: thêm `ALERT_COOLDOWN_SECONDS`.
+
 ## [0.1.0-dev] - 2026-11-09
 
 ### Thêm
