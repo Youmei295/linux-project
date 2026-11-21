@@ -1,0 +1,25 @@
+]633;E;echo "=== QUYEN FILE ENV (M3-06) ===";c1d43257-f442-44a4-86f8-a9eb5b6ad720]633;C=== QUYEN FILE ENV (M3-06) ===
+-rw-r----- 1 root app 90 Nov 18 22:53 /etc/notes-app/app.env
+
+=== KIEM TRA SYSTEMD HARDENING (M3-07) ===
+User=app
+Group=app
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+NoNewPrivileges=yes
+
+=== TRANG THAI DICH VU ===
+● notes-app.service - Notes App Node.js Service (Block 3)
+     Loaded: loaded (/etc/systemd/system/notes-app.service; enabled; vendor preset: enabled)
+     Active: active (running) since Sat 2026-11-21 11:44:36 +07; 8min ago
+   Main PID: 789 (node-MainThread)
+      Tasks: 7 (limit: 1008)
+     Memory: 6.5M
+        CPU: 2.677s
+     CGroup: /system.slice/notes-app.service
+             └─789 node src/server.js
+
+Nov 21 11:44:36 lab-svc systemd[1]: Started Notes App Node.js Service (Block 3).
+Nov 21 11:44:39 lab-svc env[789]: ◇ injected env (0) from env/app.env
+Nov 21 11:44:40 lab-svc env[789]: Node.js app listening on 127.0.0.1:8000

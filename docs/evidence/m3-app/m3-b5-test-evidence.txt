@@ -1,0 +1,32 @@
+
+> app@1.0.0 test
+> jest --forceExit --detectOpenHandles
+
+  console.error
+    ◇ injected env (0) from env/app.env
+
+       7 | const envFile = process.env.ENV_FILE || path.resolve(__dirname, '../env/app.env');
+       8 | if (fs.existsSync(envFile)) {
+    >  9 |     require('dotenv').config({ path: envFile });
+         |                       ^
+      10 | }
+      11 |
+      12 | const app = express();
+
+      at W (node_modules/dotenv/dist/index.cjs:6:151)
+      at Object.M [as configDotenv] (node_modules/dotenv/dist/index.cjs:6:1119)
+      at Object.Y [as config] (node_modules/dotenv/dist/index.cjs:6:1226)
+      at Object.config (src/server.js:9:23)
+      at Object.require (tests/server.test.js:2:13)
+
+PASS tests/server.test.js
+  ✓ GET /healthz - Trả về mã 200 và trạng thái ok (214 ms)
+  Block 3 - Kiểm thử API với Database PostgreSQL thật
+    ✓ GET /api/notes - Trả về danh sách từ Database (439 ms)
+    ✓ POST /api/notes - Ghi thành công vào Database (219 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       3 passed, 3 total
+Snapshots:   0 total
+Time:        2.903 s
+Ran all test suites.
