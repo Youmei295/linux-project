@@ -18,3 +18,6 @@
 | **Đường dẫn Backup** | `/var/backups/notes` → `backup@192.168.56.11:/srv/backups/notes` | M4 |
 | **Lịch Backup/Retention** | 7 ngày, 02:00 hằng ngày, systemd timer | M4 |
 | **DSN mẫu (không kèm mật khẩu)** | `postgresql://notes_app:<MẬT_KHẨU>@127.0.0.1:5432/notesdb` — mật khẩu do M4 gửi riêng cho M3 | M4 |
+| **Giao diện `backup.sh`** | `ops/backup/backup.sh [--db] [--web] [--no-rsync] [--dry-run] [--help]`; không tham số = DB + web + rsync; yêu cầu root; mã thoát `0` thành công, `1` lỗi | M4 |
+| **Giao diện `restore.sh`** | `ops/backup/restore.sh (-f FILE hoặc --file FILE hoặc --latest) [--test-db DB] [--db-only hoặc --web-only] [--yes] [--dry-run] [--help]`; restore DB lỗi thì CSDL cũ được giữ nguyên và `notes-app` được bật lại; mã thoát `0`/`1` | M4 |
+| **Gói backup & cấu hình** | `notes-YYYYMMDD-HHMMSS.tar.gz` + `.sha256` (chứa `db/notesdb.dump`, `web/web-files.tar.gz`, `MANIFEST.txt`); biến trong `ops/conf/backup.conf`; VM2 giữ 14 ngày; đường dẫn cài do M5 chốt trong `docs/deploy-manifest.md` (script chạy được ở cả `/opt/notes-ops/` lẫn `/usr/local/bin/notes-*`) | M4 |
