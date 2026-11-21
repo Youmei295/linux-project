@@ -1,0 +1,11 @@
+[Unit]
+Description=Run Notes App Backup Daily at 02:00
+
+[Timer]
+OnCalendar=*-*-* 02:00:00
+Persistent=true
+RandomizedDelaySec=5m
+Unit=notes-backup.service
+
+[Install]
+WantedBy=timers.target
