@@ -2,7 +2,30 @@
 # Apply the three M1-08 remediations after recording a Lynis baseline.
 set -euo pipefail
 
+usage() {
+  cat <<'EOF'
+Apply the three M1-08 Lynis remediations (umask, console banner, core limits).
+
+Dùng:
+  sudo ./apply.sh          Áp dụng; chạy lại trên máy đã cấu hình trả NO CHANGE
+  sudo ./apply.sh --help   Trợ giúp
+
+Tùy chọn:
+  -h, --help   Hiển thị trợ giúp
+EOF
+}
+
+case "${1:-}" in
+  -h | --help) usage; exit 0 ;;
+  "") ;;
+  *) printf 'Tham số không hợp lệ: %s (xem --help)\n' "$1" >&2; exit 2 ;;
+esac
+
 [[ $EUID == 0 ]] || { echo 'Run with sudo.' >&2; exit 1; }
+
+backup=""
+trap 'printf "ERROR: apply.sh failed at line %s (exit %s)\n" "${LINENO}" "$?" >&2' ERR
+trap 'if (( $? != 0 )); then printf "Partial changes may exist; backup: %s\n" "${backup:-none}" >&2; fi' EXIT
 source_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/config"
 exec 9>/run/lock/notes-lynis.lock
 flock -n 9 || { echo 'Another M1-08 apply is running.' >&2; exit 1; }
