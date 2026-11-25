@@ -28,6 +28,8 @@ fi
 
 SERVICES=(nginx notes-app postgresql)
 PORTS=(80 443 8000 5432)
+DB_HOST="${DB_HOST:-127.0.0.1}"
+DB_PORT="${DB_PORT:-5432}"
 DISK_THRESHOLD=80
 RAM_THRESHOLD=85
 LOAD_THRESHOLD=2.0
@@ -169,10 +171,10 @@ check_db() {
     warn "pg_isready không có; bỏ qua kiểm tra DB trực tiếp"
     return
   fi
-  if pg_isready -h 127.0.0.1 -p 5432 >/dev/null 2>&1; then
-    info "OK PostgreSQL 127.0.0.1:5432"
+  if pg_isready -h "${DB_HOST}" -p "${DB_PORT}" >/dev/null 2>&1; then
+    info "OK PostgreSQL ${DB_HOST}:${DB_PORT}"
   else
-    fail "PostgreSQL 127.0.0.1:5432 không sẵn sàng"
+    fail "PostgreSQL ${DB_HOST}:${DB_PORT} không sẵn sàng"
   fi
 }
 

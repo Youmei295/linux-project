@@ -63,9 +63,9 @@ sudo ln -sf /etc/nginx/sites-available/status.conf /etc/nginx/sites-enabled/stat
 | `ops/bin/healthcheck.sh` | `/usr/local/bin/notes-healthcheck` | `0755 root:root` |
 | `ops/bin/rotate-logs.sh` | `/usr/local/bin/notes-rotate-logs` | `0755 root:root` |
 | `ops/bin/notify.sh` | `/usr/local/bin/notes-notify` | `0755 root:root` |
-| `ops/backup/backup.sh` | `/usr/local/bin/notes-backup` | `0755 root:root` |
-| `ops/backup/restore.sh` | `/usr/local/bin/notes-restore` | `0755 root:root` |
-| `ops/backup/rsync-offsite.sh` | `/usr/local/bin/notes-rsync-offsite` | `0755 root:root` |
+| `ops/backup/backup.sh` | `/opt/notes-ops/backup/backup.sh` | `0755 root:root` |
+| `ops/backup/restore.sh` | `/opt/notes-ops/backup/restore.sh` | `0755 root:root` |
+| `ops/backup/rsync-offsite.sh` | `/opt/notes-ops/backup/rsync-offsite.sh` | `0755 root:root` |
 | `ops/conf/*.conf` | `/etc/notes-ops/` | `0640 root:root` |
 | `ops/systemd/*.service`, `*.timer` | `/etc/systemd/system/` | `0644 root:root` |
 

@@ -48,8 +48,12 @@ run_tool() {
   local tool="$2"
   shift 2
 
-  if [[ ! -s "${tool}" ]]; then
-    warn "Chưa implement: ${label} (${tool})"
+  if [[ ! -e "${tool}" ]]; then
+    warn "Chưa cài: ${label} (${tool})"
+    return 1
+  fi
+  if [[ ! -x "${tool}" ]]; then
+    warn "Không thực thi được ${label}: thiếu quyền +x (${tool})"
     return 1
   fi
 
@@ -106,7 +110,7 @@ EOF
 }
 
 if [[ $# -gt 0 ]]; then
-  dispatch "$@"
+  dispatch "$@" || exit $?
   exit 0
 fi
 
@@ -122,8 +126,32 @@ while true; do
       info "Thoát menu"
       break
       ;;
-    1 | 2 | 3 | 4 | 5 | deploy | backup | restore | healthcheck | rotate-log)
-      dispatch "${choice}" || true
+    1 | deploy)
+      dispatch deploy || true
+      ;;
+    2 | backup)
+      dispatch backup || true
+      ;;
+    3 | restore)
+      restore_file=""
+      read -r -p "File backup (Enter = bản mới nhất): " restore_file || true
+      if [[ -n "${restore_file}" ]]; then
+        dispatch restore -f "${restore_file}" || true
+      else
+        dispatch restore --latest || true
+      fi
+      ;;
+    4 | healthcheck)
+      dispatch healthcheck || true
+      ;;
+    5 | rotate-log)
+      rotate_file=""
+      read -r -p "File log cần xoay: " rotate_file || true
+      if [[ -z "${rotate_file}" ]]; then
+        warn "Chưa nhập file log"
+      else
+        dispatch rotate-log -f "${rotate_file}" || true
+      fi
       ;;
     help | -h | --help)
       usage
