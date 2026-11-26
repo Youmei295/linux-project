@@ -39,7 +39,8 @@ Script sẽ:
 9. `nginx -t`.
 10. Restart `notes-app`, reload Nginx.
 11. Health-check `http://127.0.0.1:8000/healthz`.
-12. Rollback nếu bất kỳ bước nào lỗi.
+12. Cài ops runtime (`common.sh`, backup/health/rotate/notify, config) và 4 unit `notes-backup`/`notes-health`; `enable --now` hai timer.
+13. Rollback nếu bất kỳ bước nào lỗi.
 
 ## 4. Deploy kèm smoke test
 
