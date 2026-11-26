@@ -58,8 +58,8 @@ sudo ln -sf /etc/nginx/sites-available/status.conf /etc/nginx/sites-enabled/stat
 | Nguồn trong repo | Đích trên VM | Quyền |
 |---|---|---|
 | `ops/lib/common.sh` | `/usr/local/lib/notes/common.sh` | `0644 root:root` |
-| `ops/bin/menu.sh` | `/usr/local/bin/notes-menu` | `0755 root:root` |
-| `ops/bin/deploy.sh` | `/usr/local/bin/notes-deploy` | `0755 root:root` |
+| `ops/bin/menu.sh` | Chạy từ checkout repo: `bash ops/bin/menu.sh` (cần đường dẫn tương đối tới `ops/`) | `0755` |
+| `ops/bin/deploy.sh` | Chạy từ checkout repo: `sudo bash ops/bin/deploy.sh` (cần `app/`, `web/`, `tests/`) | `0755` |
 | `ops/bin/healthcheck.sh` | `/usr/local/bin/notes-healthcheck` | `0755 root:root` |
 | `ops/bin/rotate-logs.sh` | `/usr/local/bin/notes-rotate-logs` | `0755 root:root` |
 | `ops/bin/notify.sh` | `/usr/local/bin/notes-notify` | `0755 root:root` |

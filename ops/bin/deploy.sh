@@ -24,12 +24,41 @@ STATIC_DEST="${STATIC_DEST:-/var/www/status}"
 SERVICE="${SERVICE:-notes-app}"
 HEALTH_URL="${HEALTH_URL:-http://127.0.0.1:8000/healthz}"
 BACKUP_ROOT="${BACKUP_ROOT:-/var/backups/notes/deploy}"
-SERVICE_UNIT="/etc/systemd/system/${SERVICE}.service"
+UNIT_DEST="${UNIT_DEST:-/etc/systemd/system}"
+SERVICE_UNIT="${UNIT_DEST}/${SERVICE}.service"
 NGINX_VHOSTS=(app.conf status.conf)
+
+# Bộ công cụ ops và unit timer được cài cùng deploy để timer backup/health
+# không còn trỏ tới file không tồn tại trên VM mới.
+# menu.sh/deploy.sh vẫn chạy từ checkout repo vì cần app/web source; chỉ cài
+# các tool runtime mà service/timer gọi trực tiếp.
+OPS_SRC="${OPS_SRC:-${REPO_ROOT}/ops}"
+OPS_LIB_DEST="${OPS_LIB_DEST:-/usr/local/lib/notes}"
+OPS_BIN_DEST="${OPS_BIN_DEST:-/usr/local/bin}"
+OPS_DATA_DEST="${OPS_DATA_DEST:-/opt/notes-ops}"
+OPS_CONF_DEST="${OPS_CONF_DEST:-/etc/notes-ops}"
+OPS_TIMERS=(notes-backup.timer notes-health.timer)
+OPS_TARGETS=(
+  "${OPS_LIB_DEST}/common.sh"
+  "${OPS_BIN_DEST}/notes-healthcheck"
+  "${OPS_BIN_DEST}/notes-rotate-logs"
+  "${OPS_BIN_DEST}/notes-notify"
+  "${OPS_DATA_DEST}/backup/backup.sh"
+  "${OPS_DATA_DEST}/backup/restore.sh"
+  "${OPS_DATA_DEST}/backup/rsync-offsite.sh"
+  "${OPS_CONF_DEST}/backup.conf"
+  "${OPS_CONF_DEST}/services.conf"
+  "${OPS_CONF_DEST}/thresholds.conf"
+  "${UNIT_DEST}/notes-backup.service"
+  "${UNIT_DEST}/notes-backup.timer"
+  "${UNIT_DEST}/notes-health.service"
+  "${UNIT_DEST}/notes-health.timer"
+)
 
 dry_run=false
 run_smoke=false
 DEPLOY_BACKUP=""
+OPS_BACKUP=""
 
 usage() {
   cat <<'EOF'
@@ -45,6 +74,7 @@ Biến môi trường:
   APP_SRC, WEB_SRC, STATIC_SRC, UNIT_SRC
   APP_DEST, APP_ENV_FILE, WEB_DEST, STATIC_DEST
   SERVICE, HEALTH_URL, BACKUP_ROOT
+  OPS_SRC, OPS_LIB_DEST, OPS_BIN_DEST, OPS_DATA_DEST, OPS_CONF_DEST, UNIT_DEST
 EOF
 }
 
@@ -64,6 +94,24 @@ done
   || die "WEB_SRC/nginx.conf rỗng; cần cấu hình M2 trước khi deploy"
 [[ -s "$UNIT_SRC" ]] \
   || die "UNIT_SRC rỗng hoặc không tồn tại: $UNIT_SRC"
+[[ -d "$OPS_SRC" ]] || die "Không thấy OPS_SRC: $OPS_SRC"
+for ops_source in \
+  "$OPS_SRC/lib/common.sh" \
+  "$OPS_SRC/bin/healthcheck.sh" \
+  "$OPS_SRC/bin/rotate-logs.sh" \
+  "$OPS_SRC/bin/notify.sh" \
+  "$OPS_SRC/backup/backup.sh" \
+  "$OPS_SRC/backup/restore.sh" \
+  "$OPS_SRC/backup/rsync-offsite.sh" \
+  "$OPS_SRC/conf/backup.conf" \
+  "$OPS_SRC/conf/services.conf" \
+  "$OPS_SRC/conf/thresholds.conf" \
+  "$OPS_SRC/systemd/notes-backup.service" \
+  "$OPS_SRC/systemd/notes-backup.timer" \
+  "$OPS_SRC/systemd/notes-health.service" \
+  "$OPS_SRC/systemd/notes-health.timer"; do
+  [[ -s "$ops_source" ]] || die "Thiếu hoặc rỗng file ops nguồn: $ops_source"
+done
 
 print_plan() {
   cat <<EOF
@@ -73,11 +121,63 @@ Kế hoạch deploy v0:
   Unit:    $UNIT_SRC -> $SERVICE_UNIT
   Nginx:   $WEB_SRC -> $WEB_DEST
   Static:  $STATIC_SRC -> $STATIC_DEST
+  Ops:     $OPS_SRC -> $OPS_DATA_DEST, $OPS_BIN_DEST, $OPS_CONF_DEST, $UNIT_DEST
+  Timers:  ${OPS_TIMERS[*]}
   Service: $SERVICE
   Health:  $HEALTH_URL
   Smoke:   $run_smoke
   Dry-run: $dry_run
 EOF
+}
+
+backup_ops_state() {
+  local target rel timer
+  OPS_BACKUP="${DEPLOY_BACKUP}/ops"
+  install -d -m 0700 "$OPS_BACKUP"
+
+  for target in "${OPS_TARGETS[@]}"; do
+    rel="${target#/}"
+    install -d "$OPS_BACKUP/$(dirname -- "$rel")"
+    if [[ -e "$target" || -L "$target" ]]; then
+      cp -a -- "$target" "$OPS_BACKUP/$rel"
+    else
+      : > "$OPS_BACKUP/$rel.absent"
+    fi
+  done
+
+  install -d "$OPS_BACKUP/timers"
+  for timer in "${OPS_TIMERS[@]}"; do
+    systemctl is-enabled "$timer" > "$OPS_BACKUP/timers/$timer.enabled" 2>/dev/null || true
+    systemctl is-active "$timer" > "$OPS_BACKUP/timers/$timer.active" 2>/dev/null || true
+  done
+}
+
+restore_ops_state() {
+  [[ -n "$OPS_BACKUP" && -d "$OPS_BACKUP" ]] || return 0
+
+  local target rel timer enabled active
+  for target in "${OPS_TARGETS[@]}"; do
+    rel="${target#/}"
+    if [[ -e "$OPS_BACKUP/$rel" || -L "$OPS_BACKUP/$rel" ]]; then
+      install -d "$(dirname -- "$target")"
+      cp -a -- "$OPS_BACKUP/$rel" "$target"
+    elif [[ -f "$OPS_BACKUP/$rel.absent" ]]; then
+      rm -f -- "$target"
+    fi
+  done
+
+  for timer in "${OPS_TIMERS[@]}"; do
+    enabled="$(cat "$OPS_BACKUP/timers/$timer.enabled" 2>/dev/null || true)"
+    active="$(cat "$OPS_BACKUP/timers/$timer.active" 2>/dev/null || true)"
+    systemctl stop "$timer" >/dev/null 2>&1 || true
+    systemctl disable "$timer" >/dev/null 2>&1 || true
+    if [[ "$enabled" == "enabled" ]]; then
+      systemctl enable "$timer" >/dev/null 2>&1 || true
+    fi
+    if [[ "$active" == "active" ]]; then
+      systemctl start "$timer" >/dev/null 2>&1 || true
+    fi
+  done
 }
 
 backup_current() {
@@ -111,6 +211,8 @@ backup_current() {
   else
     : > "$DEPLOY_BACKUP/unit.absent"
   fi
+
+  backup_ops_state
   info "Backup hiện tại: $DEPLOY_BACKUP"
 }
 
@@ -152,6 +254,7 @@ rollback() {
     rm -f -- "$SERVICE_UNIT"
   fi
 
+  restore_ops_state
   systemctl daemon-reload || true
   nginx -t || die "Rollback tạo cấu hình Nginx lỗi"
   systemctl reload nginx || true
@@ -204,6 +307,47 @@ install_unit() {
   install -m 0644 "$UNIT_SRC" "$SERVICE_UNIT" || return 1
   systemctl daemon-reload || return 1
   systemctl enable "$SERVICE" || return 1
+}
+
+install_ops() {
+  install -d -o root -g root -m 0755 \
+    "$OPS_LIB_DEST" "$OPS_BIN_DEST" "$OPS_DATA_DEST/backup" || return 1
+  install -d -o root -g root -m 0750 "$OPS_CONF_DEST" || return 1
+
+  install -o root -g root -m 0644 \
+    "$OPS_SRC/lib/common.sh" "$OPS_LIB_DEST/common.sh" || return 1
+  install -o root -g root -m 0755 \
+    "$OPS_SRC/bin/healthcheck.sh" "$OPS_BIN_DEST/notes-healthcheck" || return 1
+  install -o root -g root -m 0755 \
+    "$OPS_SRC/bin/rotate-logs.sh" "$OPS_BIN_DEST/notes-rotate-logs" || return 1
+  install -o root -g root -m 0755 \
+    "$OPS_SRC/bin/notify.sh" "$OPS_BIN_DEST/notes-notify" || return 1
+
+  install -o root -g root -m 0755 \
+    "$OPS_SRC/backup/backup.sh" "$OPS_DATA_DEST/backup/backup.sh" || return 1
+  install -o root -g root -m 0755 \
+    "$OPS_SRC/backup/restore.sh" "$OPS_DATA_DEST/backup/restore.sh" || return 1
+  install -o root -g root -m 0755 \
+    "$OPS_SRC/backup/rsync-offsite.sh" "$OPS_DATA_DEST/backup/rsync-offsite.sh" || return 1
+
+  install -o root -g root -m 0640 \
+    "$OPS_SRC/conf/backup.conf" "$OPS_CONF_DEST/backup.conf" || return 1
+  install -o root -g root -m 0640 \
+    "$OPS_SRC/conf/services.conf" "$OPS_CONF_DEST/services.conf" || return 1
+  install -o root -g root -m 0640 \
+    "$OPS_SRC/conf/thresholds.conf" "$OPS_CONF_DEST/thresholds.conf" || return 1
+
+  install -o root -g root -m 0644 \
+    "$OPS_SRC/systemd/notes-backup.service" "$UNIT_DEST/notes-backup.service" || return 1
+  install -o root -g root -m 0644 \
+    "$OPS_SRC/systemd/notes-backup.timer" "$UNIT_DEST/notes-backup.timer" || return 1
+  install -o root -g root -m 0644 \
+    "$OPS_SRC/systemd/notes-health.service" "$UNIT_DEST/notes-health.service" || return 1
+  install -o root -g root -m 0644 \
+    "$OPS_SRC/systemd/notes-health.timer" "$UNIT_DEST/notes-health.timer" || return 1
+
+  systemctl daemon-reload || return 1
+  systemctl enable --now "${OPS_TIMERS[@]}" || return 1
 }
 
 health_check() {
@@ -272,6 +416,11 @@ deploy() {
       rollback
       die "Smoke test thất bại sau deploy"
     fi
+  fi
+
+  if ! install_ops; then
+    rollback
+    die "Cài ops và systemd timer thất bại"
   fi
 
   info "Deploy v0 thành công"
