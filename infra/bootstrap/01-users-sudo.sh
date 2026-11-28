@@ -20,7 +20,9 @@ dry_run=false
 while (($#)); do
   case "$1" in
     --user|--public-key-file)
-      (($# >= 2)) && [[ -n $2 && $2 != --* ]] || die "Missing value for $1"
+      if (($# < 2)) || [[ -z $2 || $2 == --* ]]; then
+        die "Missing value for $1"
+      fi
       if [[ $1 == --user ]]; then account=$2; else key_file=$2; fi
       shift 2 ;;
     --dry-run) dry_run=true; shift ;;
