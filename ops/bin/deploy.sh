@@ -301,6 +301,11 @@ install_web() {
 
   install -d "$STATIC_DEST" || return 1
   rsync -a --delete "$STATIC_SRC/" "$STATIC_DEST/" || return 1
+  # Repo có thể được checkout với umask 0027 (file 0640 admin:admin).
+  # Nginx worker (www-data) phải đọc được nội dung tĩnh sau khi deploy.
+  chown -R root:www-data "$STATIC_DEST" || return 1
+  find "$STATIC_DEST" -type d -exec chmod 0755 {} + || return 1
+  find "$STATIC_DEST" -type f -exec chmod 0644 {} + || return 1
 }
 
 install_unit() {

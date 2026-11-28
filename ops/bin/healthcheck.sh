@@ -107,13 +107,13 @@ fail() {
 }
 
 check_load() {
-  local load
-  load="$(awk '{print $1}' /proc/loadavg)"
-  if awk -v load="${load}" -v limit="${LOAD_THRESHOLD}" \
-    'BEGIN { exit !(load > limit) }'; then
-    fail "load ${load} > ${LOAD_THRESHOLD}"
+  local current
+  current="$(awk '{print $1}' /proc/loadavg)"
+  if awk -v current="${current}" -v limit="${LOAD_THRESHOLD}" \
+    'BEGIN { exit !(current > limit) }'; then
+    fail "load ${current} > ${LOAD_THRESHOLD}"
   else
-    info "OK load=${load} (limit ${LOAD_THRESHOLD})"
+    info "OK load=${current} (limit ${LOAD_THRESHOLD})"
   fi
 }
 
