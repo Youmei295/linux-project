@@ -11,7 +11,7 @@ sao lưu/khôi phục và bộ công cụ vận hành bằng Bash.
 | Mã | Họ tên | MSSV | Vai trò | Vùng phụ trách |
 |---|---|---|---|---|
 | M1 | Nguyễn Ngọc Tuân | `[ĐIỀN: MSSV]` | Hạ tầng, mạng, bảo mật hệ thống | `infra/`, `security/ssh`, `security/firewall`, `security/auditd`, `security/lynis` |
-| M2 | `[ĐIỀN: Họ tên]` | `[ĐIỀN: MSSV]` | Reverse proxy, TLS, bảo mật web | `web/`, `security/fail2ban/nginx.local` |
+| M2 | Lê Tấn Tài | `24120433` | Reverse proxy, TLS, bảo mật web | `web/`, `security/fail2ban/nginx.local` |
 | M3 | `[ĐIỀN: Họ tên]` | `[ĐIỀN: MSSV]` | Ứng dụng và systemd | `app/` |
 | M4 | Đỗ Quốc Đại | `[ĐIỀN: MSSV]` | PostgreSQL, backup/restore | `database/`, `ops/backup/`, `ops/conf/backup.conf`, `docs/runbooks/02-*` |
 | M5 | `[ĐIỀN: Họ tên]` | `[ĐIỀN: MSSV]` | Tự động hóa, cảnh báo, quản lý repo | `ops/bin/`, `ops/lib/`, `ops/conf/*` (trừ backup), `tests/`, `tools/`, `README.md` |
