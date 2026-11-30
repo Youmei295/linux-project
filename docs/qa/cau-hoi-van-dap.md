@@ -1,0 +1,16 @@
+## D.2. Phần M2 — Lê Tấn Tài (MSSV: 24120433) — Web, TLS và bảo mật web
+
+1. **Một request đi từ browser/curl → Nginx → app → DB qua những bước nào và Nginx thêm header gì?**
+   Client gửi HTTPS (`443`) tới `lab-svc`; Nginx giải mã TLS, kiểm tra `server_name` (`app.lab`), áp dụng `limit_req` (nếu vào `/api/notes`) và chuyển tiếp HTTP nội bộ tới `127.0.0.1:8000` qua `proxy_pass`. Nginx chèn `Host`, `X-Real-IP`, `X-Forwarded-For`, `X-Forwarded-Proto`, `X-Forwarded-Host`, `X-Forwarded-Port`, ẩn `X-Powered-By`, rồi `notes-app` truy vấn PostgreSQL tại `127.0.0.1:5432` và trả kết quả ngược qua Nginx (kèm security headers).
+2. **Vì sao dùng reverse proxy thay vì cho app nghe trực tiếp cổng `80`/`443`?**
+   Cho phép chạy `notes-app` bằng user không đặc quyền `app` trên cổng cao `127.0.0.1:8000` (không cần bind privileged port `< 1024`), tách riêng việc kết thúc TLS, phục vụ đa virtual host (`app.lab`, `status.lab`), nén gzip, rate limit và gắn security headers tập trung tại Nginx.
+3. **Nếu thiếu `X-Forwarded-Proto` thì app bị gì? Và `proxy_pass` tới `127.0.0.1` khác gì tới IP LAN?**
+   Khi Nginx kết thúc TLS và chuyển tiếp HTTP nội bộ, nếu thiếu `X-Forwarded-Proto`, ứng dụng backend sẽ tưởng request gốc dùng `http`, dễ sinh URL chuyển hướng hoặc cookie không khớp HTTPS. `proxy_pass http://127.0.0.1:8000` giữ lưu lượng giữa Nginx và app hoàn toàn trong loopback nội bộ, không lộ cổng `8000` ra card mạng Host-only như khi trỏ tới IP LAN.
+4. **Vì sao dùng chứng chỉ tự ký (self-signed) thay vì Let's Encrypt trong lab? Chứng chỉ tự ký có mã hóa thật không?**
+   Let's Encrypt không cấp chứng chỉ cho tên miền nội bộ `.lab` hay IP riêng và đòi hỏi tên miền/DNS công cộng hoặc mở cổng `80` từ Internet để xác thực ACME. Self-signed khác CA công cộng ở chỗ không nằm sẵn trong trust store mặc định của trình duyệt/OS (nên gây cảnh báo tin cậy), nhưng vẫn thực hiện bắt tay và mã hóa dữ liệu bằng TLS 1.2/1.3 với độ an toàn thuật toán tương đương.
+5. **TLS 1.2 và TLS 1.3 khác nhau ở điểm nào? Làm sao một chứng chỉ dùng cho cả `app.lab` và `status.lab`?**
+   TLS 1.3 rút gọn quá trình bắt tay (1-RTT thay vì 2-RTT), loại bỏ các thuật toán yếu/tĩnh như RSA key exchange hay SHA-1, bắt buộc Forward Secrecy (ECDHE). Để một chứng chỉ phục vụ cả hai tên miền, `web/tls/openssl.cnf` khai báo trường mở rộng `subjectAltName` (SAN) chứa cả `DNS:app.lab` và `DNS:status.lab` (cùng `lab-svc` và IP lab).
+6. **Làm sao reload Nginx an toàn nếu cấu hình mới bị lỗi?**
+   Luôn chạy `nginx -t` kiểm tra cú pháp trước khi gọi `systemctl reload nginx`. Trong `web/nginx/apply.sh`, cấu hình hiện tại được sao lưu trước vào `/var/backups/notes-nginx`; nếu `nginx -t` thất bại, script tự gọi `rollback_nginx` khôi phục cấu hình cũ và dừng với mã lỗi, tránh làm sập dịch vụ đang chạy.
+7. **`fail2ban` tầng web (`nginx-botsearch`, `nginx-limit-req`) bảo vệ lớp nào, khác gì UFW và `limit_req`?**
+   UFW chặn theo cổng/IP nguồn cố định ở tầng mạng; `limit_req` của Nginx chỉ trì hoãn hoặc trả `429` cho từng lượt vượt ngưỡng tức thời; còn `fail2ban` đọc log truy cập/lỗi Nginx theo thời gian thực để tự động cấm IP tái phạm nhiều lần (`5` lần/`10m` cho bot dò đường dẫn, `10` lần/`1m` cho spam vượt rate limit) bằng `nftables` trên cổng `80, 443` trong `15m`–`1h`.
