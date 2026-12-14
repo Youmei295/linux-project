@@ -1,0 +1,370 @@
+# Runbook 03 — Kịch bản demo 12–15 phút
+
+**Người phụ trách:** M5
+**Môi trường:** 2 VM `lab-svc` (`192.168.56.10`) và `lab-bak` (`192.168.56.11`)
+**Thời lượng:** 12–15 phút, không tính chuẩn bị
+**Snapshot trước demo:** `pre-demo`
+
+> Mọi lệnh chạy trên `lab-svc` trừ khi ghi rõ `lab-bak` hoặc **host**.
+> Thay `[EMAIL_NHAN]` bằng địa chỉ nhận cảnh báo thật.
+
+## 1. Chuẩn bị trước demo
+
+### 1.1. Snapshot
+
+Trên host:
+
+```powershell
+VBoxManage snapshot lab-svc take pre-demo
+VBoxManage snapshot lab-bak take pre-demo
+```
+
+### 1.2. Kiểm tra nhanh
+
+```bash
+ssh -p 2222 admin@192.168.56.10
+cd /home/admin/linux-project
+hostname -s
+
+systemctl is-active notes-app nginx postgresql
+systemctl list-timers --all --no-pager --full 'notes-*'
+curl -kfsS -H 'Host: app.lab' https://127.0.0.1/healthz
+sudo /usr/local/bin/notes-healthcheck; echo "rc=$?"
+```
+
+Kỳ vọng: `lab-svc`, các service `active`, healthcheck `rc=0`.
+
+### 1.3. Kiểm tra phụ trợ
+
+```bash
+sudo grep ALERT_EMAIL /etc/notes-ops/thresholds.conf
+sudo fail2ban-client status sshd
+
+sudo ssh -i /root/.ssh/notes_backup_ed25519 -p 2222 \
+  -o BatchMode=yes -o UserKnownHostsFile=/root/.ssh/known_hosts_backup \
+  backup@192.168.56.11 'hostname'
+```
+
+Mở sẵn trên host: hộp thư `[EMAIL_NHAN]`, GitHub Actions, terminal dự phòng.
+
+## 2. Lịch trình
+
+| Thời gian | Nội dung | Người |
+|---:|---|---|
+| 1–2' | Hệ thống, UFW, dịch vụ, cổng | M1 |
+| 2–3' | E2E: 2 vhost, TLS, GET/POST, DB | M2, M3 |
+| 2' | fail2ban, auditd, Lynis | M1, M2 |
+| 2–3' | backup, checksum, rsync, restore | M4 |
+| 3–4' | menu, alert, rotate, rollback, shellcheck | M5 |
+| 1' | Kết luận, Q&A | M5 + ALL |
+
+## 3. Hệ thống và bảo mật — 1–2 phút
+
+**Mục đích:** chứng minh 2 VM, cổng, UFW đúng thiết kế.
+
+```bash
+hostname -s
+ip -br a
+systemctl is-active notes-app nginx postgresql
+ss -ltnp | grep -E ':(80|443|8000|5432)\b'
+sudo ufw status verbose
+```
+
+Kỳ vọng:
+
+- `lab-svc`, `enp0s8 = 192.168.56.10/24`.
+- 80/443 mở; 8000/5432 chỉ `127.0.0.1`.
+- UFW deny incoming, allow outgoing; 2222/80/443 đúng nguồn.
+
+**Lời thoại:**
+
+> “DB và app chỉ nghe loopback; Nginx là điểm vào duy nhất cho HTTP/HTTPS.”
+
+## 4. E2E: web → app → DB — 2–3 phút
+
+### 4.1. Redirect và 2 vhost
+
+```bash
+curl -kI -H 'Host: app.lab' http://127.0.0.1/ | head -5
+curl -kI -H 'Host: status.lab' http://127.0.0.1/ | head -5
+curl -kfsS -H 'Host: app.lab' https://127.0.0.1/healthz
+curl -kfsS -H 'Host: status.lab' https://127.0.0.1/ | head -5
+```
+
+Kỳ vọng: `301` và `Location: https://app.lab/` hoặc `status.lab`; HTTPS trả 200.
+
+### 4.2. TLS
+
+```bash
+openssl x509 -in /etc/ssl/certs/lab-web.crt -noout \
+  -subject -dates -ext subjectAltName
+```
+
+Kỳ vọng: SAN có `app.lab`, `status.lab`, `192.168.56.10`.
+
+### 4.3. Đọc và ghi DB
+
+```bash
+curl -kfsS -H 'Host: app.lab' https://127.0.0.1/api/notes
+
+curl -kfsS -X POST \
+  -H 'Host: app.lab' \
+  -H 'Content-Type: application/json' \
+  -d '{"title":"Demo E2E","body":"Ghi qua Nginx, TLS, app, PostgreSQL"}' \
+  https://127.0.0.1/api/notes
+
+sudo -u postgres psql -d notesdb -c \
+  "SELECT id, title, created_at FROM notes ORDER BY id DESC LIMIT 3;"
+```
+
+Kỳ vọng: GET trả JSON; POST trả `201`; DB thấy dòng mới.
+
+### 4.4. App bị kill và tự restart
+
+```bash
+pid=$(systemctl show -p MainPID --value notes-app)
+echo "PID trước: $pid"
+
+sudo kill -9 "$pid"
+sleep 6
+
+systemctl is-active notes-app
+journalctl -u notes-app -n 8 --no-pager
+curl -kfsS -H 'Host: app.lab' https://127.0.0.1/healthz
+```
+
+Kỳ vọng: `active`, journal có `status=9/KILL`, sau đó app lên lại.
+
+## 5. fail2ban, auditd, Lynis — 2 phút
+
+### 5.1. fail2ban
+
+```bash
+sudo fail2ban-client status sshd
+sudo fail2ban-client set sshd banip 203.0.113.10
+sudo fail2ban-client status sshd
+sudo nft list set inet f2b-table addr-set-sshd
+sudo fail2ban-client set sshd unbanip 203.0.113.10
+sudo fail2ban-client status sshd
+```
+
+**Mục đích:** chứng minh ban/unban và `nftables`.
+
+Nếu muốn mô phỏng dò SSH thật, chạy từ `lab-bak`:
+
+```bash
+for i in 1 2 3 4; do
+  ssh -o PreferredAuthentications=password -o PubkeyAuthentication=no \
+      -o StrictHostKeyChecking=no -p 2222 baduser@192.168.56.10 \
+      >/dev/null 2>&1 || true
+done
+```
+
+Sau đó trên `lab-svc`:
+
+```bash
+sudo fail2ban-client status sshd
+sudo fail2ban-client set sshd unbanip 192.168.56.11
+```
+
+### 5.2. auditd
+
+```bash
+sudo touch /etc/passwd
+sudo ausearch -k identity -i -ts recent | tail -n 8
+```
+
+Nếu không có event mới:
+
+```bash
+sudo ausearch -k identity -i | tail -n 8
+```
+
+### 5.3. Lynis
+
+```bash
+grep -E 'hardening_index|warning_count|suggestion_count' \
+  security/lynis/baseline.txt security/lynis/after.txt
+```
+
+Kỳ vọng: `69 → 70`, suggestion `44 → 41`, còn `PKGS-7392`.
+
+## 6. Backup và restore — 2–3 phút
+
+**Mục đích:** chứng minh backup thật, checksum, rsync, restore toàn vẹn.
+
+### 6.1. Backup
+
+```bash
+cd /tmp
+before=$(sudo -u postgres psql -tAc 'SELECT count(*) FROM notes;')
+echo "Số dòng trước backup: $before"
+
+sudo /opt/notes-ops/backup/backup.sh
+sudo ls -lh /var/backups/notes | tail -3
+sudo find /var/backups/notes -maxdepth 1 -name '*.sha256' -exec cat {} +
+```
+
+Kỳ vọng: tạo `.tar.gz` + `.sha256`, rsync sang `lab-bak`, retention chạy.
+
+### 6.2. Kiểm tra bản offsite
+
+```bash
+sudo ssh -i /root/.ssh/notes_backup_ed25519 -p 2222 \
+  -o UserKnownHostsFile=/root/.ssh/known_hosts_backup \
+  backup@192.168.56.11 \
+  'hostname; ls -lh /srv/backups/notes; cd /srv/backups/notes && sha256sum -c notes-*.sha256'
+```
+
+Kỳ vọng: `lab-bak`, checksum `OK`.
+
+### 6.3. Xoá dữ liệu
+
+```bash
+sudo -u postgres psql -d notesdb -c "
+DELETE FROM notes
+WHERE id = (SELECT id FROM notes ORDER BY id LIMIT 1)
+RETURNING id, title;
+"
+
+sudo -u postgres psql -d notesdb -c 'SELECT count(*) AS sau_khi_xoa FROM notes;'
+```
+
+Kỳ vọng: `sau_khi_xoa = before - 1`.
+
+### 6.4. Restore
+
+```bash
+sudo systemctl stop notes-health.timer
+sudo /opt/notes-ops/backup/restore.sh --latest --yes
+sudo systemctl start notes-health.timer
+
+sudo -u postgres psql -d notesdb -c 'SELECT count(*) AS sau_restore FROM notes;'
+```
+
+Kỳ vọng: `sau_restore = before`; app active.
+
+### 6.5. Kiểm tra API
+
+```bash
+systemctl is-active notes-app
+curl -kfsS -H 'Host: app.lab' https://127.0.0.1/api/notes
+```
+
+## 7. Tự động hóa — 3–4 phút
+
+### 7.1. Menu
+
+```bash
+cd /home/admin/linux-project
+sudo bash ops/bin/menu.sh
+```
+
+Chọn `4` Health-check, sau đó `0` thoát.
+
+### 7.2. Healthcheck vượt ngưỡng + email
+
+```bash
+sudo systemctl stop notes-health.timer
+sudo rm -f /var/lib/notes-lab/health.last
+sudo systemctl stop nginx
+
+sudo /usr/local/bin/notes-healthcheck; echo "rc=$?"
+
+sudo systemctl start nginx
+sudo systemctl start notes-health.timer
+```
+
+Kỳ vọng: `FAIL service=nginx`, `port=80/443`, `rc=1`, dòng `Đã gửi cảnh báo qua msmtp`.
+
+Mở hộp thư `[EMAIL_NHAN]` để chứng minh.
+
+### 7.3. Rotate log
+
+```bash
+sudo /usr/local/bin/notes-rotate-logs \
+  -f /var/log/nginx/access.log -n 7
+
+sudo ls -lh /var/log/nginx/access.log*
+```
+
+Kỳ vọng: file `.gz` mới, file gốc 0 byte.
+
+### 7.4. Deploy rollback
+
+```bash
+cd /home/admin/linux-project
+
+tmp=$(mktemp -d)
+cp -a web/nginx/. "$tmp/"
+printf '\nthis_is_broken;\n' >> "$tmp/nginx.conf"
+
+sudo WEB_SRC="$tmp" bash ops/bin/deploy.sh
+echo "deploy_rc=$?"
+rm -rf "$tmp"
+
+sleep 3
+systemctl is-active notes-app nginx
+curl -kfsS -H 'Host: app.lab' https://127.0.0.1/healthz
+```
+
+Kỳ vọng:
+
+```text
+nginx: [emerg] unknown directive "this_is_broken"
+Deploy lỗi, bắt đầu rollback...
+Rollback hoàn tất
+deploy_rc=1
+active
+active
+{"status":"ok","framework":"nodejs"}
+```
+
+### 7.5. Shellcheck
+
+```bash
+cd /home/admin/linux-project
+shellcheck $(find . -name '*.sh' -size +0c) && echo "SHELLCHECK PASS"
+```
+
+Kỳ vọng: `SHELLCHECK PASS`.
+
+### 7.6. Timer
+
+```bash
+systemctl list-timers --all --no-pager --full 'notes-*'
+```
+
+Kỳ vọng: `notes-health.timer`, `notes-backup.timer` active.
+
+## 8. Kết luận — 1 phút
+
+Tóm tắt:
+
+- 2 VM, Nginx/TLS, Node.js/Express, PostgreSQL.
+- Bảo mật: UFW, SSH key-only, fail2ban, auditd, Lynis.
+- Backup/restore có checksum, rsync sang VM2.
+- Tự động hóa: menu, deploy rollback, healthcheck alert, rotate log, timer.
+- Hạn chế: TLS tự ký, chưa HA, backup cùng Host-only, email phụ thuộc msmtp.
+
+## 9. Phương án dự phòng
+
+| Sự cố | Xử lý |
+|---|---|
+| Email không gửi | Trình bày fallback log, giải thích msmtp; dùng ảnh đã chụp |
+| lab-bak SSH lỗi | Bỏ rsync, demo backup local + restore; nêu evidence offsite |
+| Rollback lỗi | Dừng, dùng snapshot `pre-demo` |
+| Restore lỗi | Không xoá thêm; dùng snapshot |
+| Quên mật khẩu sudo | Dùng terminal đã đăng nhập; không đóng phiên |
+
+## 10. Checklist trước khi bắt đầu
+
+- [ ] Snapshot `pre-demo`.
+- [ ] 2 terminal SSH sẵn sàng.
+- [ ] Hộp thư `[EMAIL_NHAN]` mở.
+- [ ] GitHub Actions mở.
+- [ ] `ALERT_EMAIL` đúng.
+- [ ] Không có fail2ban ban `.1`/`.10`.
+- [ ] Backup SSH sang `lab-bak` hoạt động.
+- [ ] `notes-health.timer`, `notes-backup.timer` active.
+- [ ] SQL count hiện tại đã ghi lại.
