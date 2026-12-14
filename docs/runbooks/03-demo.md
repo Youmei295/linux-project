@@ -214,9 +214,13 @@ Nếu không có event mới:
 sudo ausearch -k identity -i | tail -n 8
 ```
 
-### 5.3. Lynis
+### 5.3. [lab-svc] Lynis — phải đứng trong repo
+
+**Chạy trên Terminal A (`lab-svc`).** Nếu đang ở `~` (`/home/admin`), lệnh sẽ báo
+`No such file or directory`. Luôn `cd` vào repo trước:
 
 ```bash
+cd /home/admin/linux-project
 grep -E 'hardening_index|warning_count|suggestion_count' \
   security/lynis/baseline.txt security/lynis/after.txt
 ```
@@ -233,11 +237,8 @@ sudo ufw status verbose
 sudo fail2ban-client status sshd
 ss -ltnp | grep 2222
 
-if ss -ltnp | grep -qE ':(80|443|8000|5432)\b'; then
-  echo "FAIL: lab-bak có port dịch vụ không mong đợi"
-else
-  echo "PASS: lab-bak không chạy web/app/DB"
-fi
+ss -ltnp | grep -E ':(80|443|8000|5432)\b' \
+  || echo "PASS: lab-bak không chạy web/app/DB"
 ```
 
 Kỳ vọng:
@@ -269,22 +270,35 @@ sudo find /var/backups/notes -maxdepth 1 -name '*.sha256' -exec cat {} +
 
 Kỳ vọng: tạo `.tar.gz` + `.sha256`, rsync sang `lab-bak`, retention chạy.
 
-### 6.2. [lab-bak] Kiểm tra bản offsite
+### 6.2. [lab-bak] Kiểm tra bản offsite — KHÔNG chạy trên lab-svc
 
-Chuyển sang **Terminal B** (`lab-bak`):
+**Chuyển sang Terminal B (`lab-bak`). Không chạy lệnh này trên `lab-svc`** —
+`lab-svc` không có thư mục `/srv/backups/notes`.
 
 ```bash
-hostname -s
+hostname -s   # phải ra lab-bak
+
 sudo ls -lh /srv/backups/notes
 sudo -u backup sh -c 'cd /srv/backups/notes && sha256sum -c notes-*.sha256'
 ```
 
-Kỳ vọng: `lab-bak`, có file `.tar.gz` + `.sha256`, checksum `OK`.
+Kỳ vọng:
 
-Ghi chú: user `admin` không `cd` trực tiếp được `/srv/backups/notes` vì thư mục
-thuộc `backup:backup` mode `0750`; dùng `sudo -u backup` hoặc `sudo bash -c`.
+```text
+lab-bak
+... notes-YYYYMMDD-HHMMSS.tar.gz
+... notes-YYYYMMDD-HHMMSS.tar.gz.sha256
+notes-YYYYMMDD-HHMMSS.tar.gz: OK
+```
 
-Cách tương đương từ **Terminal A** (`lab-svc`):
+Ghi chú:
+
+- Nếu bạn thấy `ls: cannot access '/srv/backups/notes': No such file or directory`
+  thì gần như chắc chắn đang đứng ở `lab-svc`, không phải `lab-bak`.
+- User `admin` không `cd` trực tiếp được `/srv/backups/notes` vì thư mục thuộc
+  `backup:backup` mode `0750`; dùng `sudo -u backup` hoặc `sudo bash -c`.
+
+Cách thay thế từ **Terminal A** (`lab-svc`) — chỉ dùng nếu không muốn chuyển terminal:
 
 ```bash
 sudo ssh -i /root/.ssh/notes_backup_ed25519 -p 2222 \
@@ -293,7 +307,7 @@ sudo ssh -i /root/.ssh/notes_backup_ed25519 -p 2222 \
   'hostname; ls -lh /srv/backups/notes; cd /srv/backups/notes && sha256sum -c notes-*.sha256'
 ```
 
-Kỳ vọng: `lab-bak`, checksum `OK`.
+Kỳ vọng: dòng đầu là `lab-bak`, checksum `OK`.
 
 ### 6.3. [lab-svc] Xoá dữ liệu
 
