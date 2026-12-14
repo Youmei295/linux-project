@@ -8,9 +8,24 @@
 > Mọi lệnh chạy trên `lab-svc` trừ khi ghi rõ `lab-bak` hoặc **host**.
 > Thay `[EMAIL_NHAN]` bằng địa chỉ nhận cảnh báo thật.
 
+## 0. Phân bổ demo theo máy
+
+| Máy | Nội dung demo | Terminal |
+|---|---|---|
+| **lab-svc** (`192.168.56.10`) | Hệ thống/UFW, E2E web→app→DB, fail2ban/auditd/Lynis, backup/restore local, menu, cảnh báo, rotate log, deploy rollback, shellcheck, timer | A |
+| **lab-bak** (`192.168.56.11`) | Chỉ SSH 2222, UFW không mở web/DB, fail2ban SSH, file backup `/srv/backups/notes`, kiểm tra checksum bằng user `backup` | B |
+| **host** | Snapshot, hộp thư cảnh báo, GitHub Actions | — |
+
+Mở sẵn 2 terminal:
+
+```text
+Terminal A: ssh -p 2222 admin@192.168.56.10   # lab-svc
+Terminal B: ssh -p 2222 admin@192.168.56.11   # lab-bak
+```
+
 ## 1. Chuẩn bị trước demo
 
-### 1.1. Snapshot
+### 1.1. [host] Snapshot
 
 Trên host:
 
@@ -19,7 +34,7 @@ VBoxManage snapshot lab-svc take pre-demo
 VBoxManage snapshot lab-bak take pre-demo
 ```
 
-### 1.2. Kiểm tra nhanh
+### 1.2. [lab-svc] Kiểm tra nhanh
 
 ```bash
 ssh -p 2222 admin@192.168.56.10
@@ -34,7 +49,7 @@ sudo /usr/local/bin/notes-healthcheck; echo "rc=$?"
 
 Kỳ vọng: `lab-svc`, các service `active`, healthcheck `rc=0`.
 
-### 1.3. Kiểm tra phụ trợ
+### 1.3. [lab-svc] Kiểm tra phụ trợ
 
 ```bash
 sudo grep ALERT_EMAIL /etc/notes-ops/thresholds.conf
@@ -47,18 +62,32 @@ sudo ssh -i /root/.ssh/notes_backup_ed25519 -p 2222 \
 
 Mở sẵn trên host: hộp thư `[EMAIL_NHAN]`, GitHub Actions, terminal dự phòng.
 
+### 1.4. [lab-bak] Kiểm tra nhanh
+
+Trên **Terminal B**:
+
+```bash
+hostname -s
+sudo ufw status verbose
+sudo fail2ban-client status sshd
+sudo ls -lh /srv/backups/notes
+```
+
+Kỳ vọng: `lab-bak`; UFW chỉ mở 2222 từ `.1` và `.10`; jail `sshd` active;
+thư mục backup có file `.tar.gz` + `.sha256`.
+
 ## 2. Lịch trình
 
-| Thời gian | Nội dung | Người |
-|---:|---|---|
-| 1–2' | Hệ thống, UFW, dịch vụ, cổng | M1 |
-| 2–3' | E2E: 2 vhost, TLS, GET/POST, DB | M2, M3 |
-| 2' | fail2ban, auditd, Lynis | M1, M2 |
-| 2–3' | backup, checksum, rsync, restore | M4 |
-| 3–4' | menu, alert, rotate, rollback, shellcheck | M5 |
-| 1' | Kết luận, Q&A | M5 + ALL |
+| Thời gian | Nội dung | Máy | Người |
+|---:|---|---|---|
+| 1–2' | Hệ thống, UFW, dịch vụ, cổng | lab-svc | M1 |
+| 2–3' | E2E: 2 vhost, TLS, GET/POST, DB | lab-svc | M2, M3 |
+| 2' | fail2ban, auditd, Lynis + kiểm tra lab-bak | lab-svc, lab-bak | M1, M2 |
+| 2–3' | backup, checksum, rsync, restore | lab-svc → lab-bak | M4 |
+| 3–4' | menu, alert, rotate, rollback, shellcheck | lab-svc + host | M5 |
+| 1' | Kết luận, Q&A | ALL | M5 + ALL |
 
-## 3. Hệ thống và bảo mật — 1–2 phút
+## 3. [lab-svc] Hệ thống và bảo mật — 1–2 phút
 
 **Mục đích:** chứng minh 2 VM, cổng, UFW đúng thiết kế.
 
@@ -80,7 +109,7 @@ Kỳ vọng:
 
 > “DB và app chỉ nghe loopback; Nginx là điểm vào duy nhất cho HTTP/HTTPS.”
 
-## 4. E2E: web → app → DB — 2–3 phút
+## 4. [lab-svc] E2E: web → app → DB — 2–3 phút
 
 ### 4.1. Redirect và 2 vhost
 
@@ -140,7 +169,7 @@ Kỳ vọng: `active`, journal có `status=9/KILL`, sau đó app lên lại và
 `/healthz` trả JSON. Nếu ngay sau `sleep 6` còn 502, dùng `--retry` hoặc chờ thêm
 vài giây; app có thể chưa kịp listen lại.
 
-## 5. fail2ban, auditd, Lynis — 2 phút
+## 5. [lab-svc] fail2ban, auditd, Lynis — 2 phút
 
 ### 5.1. fail2ban
 
@@ -194,11 +223,39 @@ grep -E 'hardening_index|warning_count|suggestion_count' \
 
 Kỳ vọng: `69 → 70`, suggestion `44 → 41`, còn `PKGS-7392`.
 
-## 6. Backup và restore — 2–3 phút
+### 5.4. [lab-bak] Kiểm tra vai trò backup/bastion
+
+Trên **Terminal B** (`lab-bak`):
+
+```bash
+hostname -s
+sudo ufw status verbose
+sudo fail2ban-client status sshd
+ss -ltnp | grep 2222
+
+if ss -ltnp | grep -qE ':(80|443|8000|5432)\b'; then
+  echo "FAIL: lab-bak có port dịch vụ không mong đợi"
+else
+  echo "PASS: lab-bak không chạy web/app/DB"
+fi
+```
+
+Kỳ vọng:
+
+- `lab-bak`.
+- UFW chỉ mở 2222 từ `192.168.56.1` và `192.168.56.10`; **không** mở 80/443.
+- Chỉ có SSH nghe 2222; không có 80/443/8000/5432.
+- Jail `sshd` active.
+
+**Lời thoại:**
+
+> “lab-bak không cài Nginx, Node hay PostgreSQL; chỉ nhận backup qua SSH và làm bastion.”
+
+## 6. [lab-svc] Backup và restore — 2–3 phút
 
 **Mục đích:** chứng minh backup thật, checksum, rsync, restore toàn vẹn.
 
-### 6.1. Backup
+### 6.1. [lab-svc] Backup
 
 ```bash
 cd /tmp
@@ -212,7 +269,22 @@ sudo find /var/backups/notes -maxdepth 1 -name '*.sha256' -exec cat {} +
 
 Kỳ vọng: tạo `.tar.gz` + `.sha256`, rsync sang `lab-bak`, retention chạy.
 
-### 6.2. Kiểm tra bản offsite
+### 6.2. [lab-bak] Kiểm tra bản offsite
+
+Chuyển sang **Terminal B** (`lab-bak`):
+
+```bash
+hostname -s
+sudo ls -lh /srv/backups/notes
+sudo -u backup sh -c 'cd /srv/backups/notes && sha256sum -c notes-*.sha256'
+```
+
+Kỳ vọng: `lab-bak`, có file `.tar.gz` + `.sha256`, checksum `OK`.
+
+Ghi chú: user `admin` không `cd` trực tiếp được `/srv/backups/notes` vì thư mục
+thuộc `backup:backup` mode `0750`; dùng `sudo -u backup` hoặc `sudo bash -c`.
+
+Cách tương đương từ **Terminal A** (`lab-svc`):
 
 ```bash
 sudo ssh -i /root/.ssh/notes_backup_ed25519 -p 2222 \
@@ -223,7 +295,7 @@ sudo ssh -i /root/.ssh/notes_backup_ed25519 -p 2222 \
 
 Kỳ vọng: `lab-bak`, checksum `OK`.
 
-### 6.3. Xoá dữ liệu
+### 6.3. [lab-svc] Xoá dữ liệu
 
 ```bash
 sudo -u postgres psql -d notesdb -c "
@@ -237,7 +309,7 @@ sudo -u postgres psql -d notesdb -c 'SELECT count(*) AS sau_khi_xoa FROM notes;'
 
 Kỳ vọng: `sau_khi_xoa = before - 1`.
 
-### 6.4. Restore
+### 6.4. [lab-svc] Restore
 
 ```bash
 sudo systemctl stop notes-health.timer
@@ -249,14 +321,14 @@ sudo -u postgres psql -d notesdb -c 'SELECT count(*) AS sau_restore FROM notes;'
 
 Kỳ vọng: `sau_restore = before`; app active.
 
-### 6.5. Kiểm tra API
+### 6.5. [lab-svc] Kiểm tra API
 
 ```bash
 systemctl is-active notes-app
 curl -kfsS -H 'Host: app.lab' https://127.0.0.1/api/notes
 ```
 
-## 7. Tự động hóa — 3–4 phút
+## 7. [lab-svc] Tự động hóa — 3–4 phút
 
 ### 7.1. Menu
 
@@ -282,7 +354,7 @@ sudo systemctl start notes-health.timer
 
 Kỳ vọng: `FAIL service=nginx`, `port=80/443`, `rc=1`, dòng `Đã gửi cảnh báo qua msmtp`.
 
-Mở hộp thư `[EMAIL_NHAN]` để chứng minh.
+Mở hộp thư `[EMAIL_NHAN]` **trên host** để chứng minh.
 
 ### 7.3. Rotate log
 
@@ -348,7 +420,7 @@ sudo systemctl restart notes-health.timer
 systemctl list-timers --all --no-pager --full 'notes-health.timer'
 ```
 
-## 8. Kết luận — 1 phút
+## 8. [ALL] Kết luận — 1 phút
 
 Tóm tắt:
 
