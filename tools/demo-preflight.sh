@@ -80,6 +80,13 @@ for timer in notes-health.timer notes-backup.timer; do
   fi
 done
 
+next_health="$(systemctl show -p NextElapseUSecRealtime --value notes-health.timer 2>/dev/null || true)"
+if [[ -n "${next_health}" && "${next_health}" != "infinity" && "${next_health}" != "n/a" ]]; then
+  ok "notes-health.timer có lần chạy kế tiếp"
+else
+  fail "notes-health.timer không có lần chạy kế tiếp (restart timer)"
+fi
+
 for port in 80 443 8000 5432; do
   if ss -ltnH | awk -v p=":${port}" '$4 ~ p "$" {found=1} END {exit !found}'; then
     ok "port ${port} listening"

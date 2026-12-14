@@ -3,6 +3,7 @@ Description=Run Notes health check regularly
 
 [Timer]
 OnBootSec=2min
+OnActiveSec=5min
 OnUnitActiveSec=5min
 Persistent=true
 RandomizedDelaySec=30

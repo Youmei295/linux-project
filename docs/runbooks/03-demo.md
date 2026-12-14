@@ -129,11 +129,16 @@ sudo kill -9 "$pid"
 sleep 6
 
 systemctl is-active notes-app
-journalctl -u notes-app -n 8 --no-pager
-curl -kfsS -H 'Host: app.lab' https://127.0.0.1/healthz
+journalctl -u notes-app -n 12 --no-pager
+
+# chờ app listen lại rồi mới gọi qua Nginx (tránh 502 tạm thời)
+curl -kfsS --retry 5 --retry-delay 1 \
+  -H 'Host: app.lab' https://127.0.0.1/healthz
 ```
 
-Kỳ vọng: `active`, journal có `status=9/KILL`, sau đó app lên lại.
+Kỳ vọng: `active`, journal có `status=9/KILL`, sau đó app lên lại và
+`/healthz` trả JSON. Nếu ngay sau `sleep 6` còn 502, dùng `--retry` hoặc chờ thêm
+vài giây; app có thể chưa kịp listen lại.
 
 ## 5. fail2ban, auditd, Lynis — 2 phút
 
@@ -197,7 +202,7 @@ Kỳ vọng: `69 → 70`, suggestion `44 → 41`, còn `PKGS-7392`.
 
 ```bash
 cd /tmp
-before=$(sudo -u postgres psql -tAc 'SELECT count(*) FROM notes;')
+before=$(sudo -u postgres psql -d notesdb -tAc 'SELECT count(*) FROM notes;')
 echo "Số dòng trước backup: $before"
 
 sudo /opt/notes-ops/backup/backup.sh
@@ -335,7 +340,13 @@ Kỳ vọng: `SHELLCHECK PASS`.
 systemctl list-timers --all --no-pager --full 'notes-*'
 ```
 
-Kỳ vọng: `notes-health.timer`, `notes-backup.timer` active.
+Kỳ vọng: `notes-health.timer`, `notes-backup.timer` active và **có NEXT**.
+Nếu `notes-health.timer` có NEXT `n/a`, kiểm tra/restart timer trước khi demo:
+
+```bash
+sudo systemctl restart notes-health.timer
+systemctl list-timers --all --no-pager --full 'notes-health.timer'
+```
 
 ## 8. Kết luận — 1 phút
 
